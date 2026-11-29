@@ -1,7 +1,11 @@
 import { Injectable, inject } from '@angular/core';
-import { HttpClient, HttpParams } from '@angular/common/http';
+import { HttpClient, HttpHeaders, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
-import { AdminSessionsQueryParams, AdminSessionsResponse } from '../models/session.model';
+import {
+  AdminSessionsFilterOptionsResponse,
+  AdminSessionsQueryParams,
+  AdminSessionsResponse,
+} from '../models/session.model';
 import { SessionDetailsResponse } from '../models/session-details.model';
 import {
   ArchiveSessionResponse,
@@ -28,6 +32,12 @@ export class SessionsService {
     });
 
     return this.http.get<AdminSessionsResponse>(this.baseUrl, { params: httpParams });
+  }
+
+  getAdminSessionFilterOptions(): Observable<AdminSessionsFilterOptionsResponse> {
+    return this.http.get<AdminSessionsFilterOptionsResponse>(`${this.baseUrl}/filters`, {
+      headers: new HttpHeaders({ 'Accept-Language': 'ar' }),
+    });
   }
 
   getAdminSessionDetails(id: number | string): Observable<SessionDetailsResponse> {

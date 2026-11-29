@@ -1,8 +1,9 @@
 import { Component, input, output } from '@angular/core';
-import { ConfirmationService, MenuItem } from 'primeng/api';
+import { Confirmation, ConfirmationService, MenuItem } from 'primeng/api';
 import { ConfirmDialogModule } from 'primeng/confirmdialog';
 import { MenuModule } from 'primeng/menu';
 import { Menu } from 'primeng/menu';
+import { LeadActions } from '../../models/potential-customer-center.model';
 
 export interface Customer {
   id: number;
@@ -17,8 +18,15 @@ export interface Customer {
   phone: string;
   assignedEmployee: string;
   notes: string;
+  actions: LeadActions;
 }
-
+interface ConfirmationWithData extends Confirmation {
+  data?: {
+    prefix: string;
+    name: string;
+    suffix: string;
+  };
+}
 @Component({
   selector: 'app-customer-card',
   standalone: true,
@@ -42,11 +50,14 @@ export class CustomerCard {
   acceptCustomer = output<number>();
   deleteCustomer = output<number>();
   archiveCustomer = output<number>();
+  assignEmployee = output<number>();
   editCustomer = output<number>();
-  menuItems: MenuItem[] = [];
 
-  constructor(private confirmationService: ConfirmationService) {
-    this.menuItems = [
+  constructor(private confirmationService: ConfirmationService) {}
+
+  get menuItems(): MenuItem[] {
+    const actions = this.customer().actions;
+    const items: MenuItem[] = [
       {
         label: 'تغيير الحالة',
         command: () => this.onChangeStatus(),
@@ -59,11 +70,23 @@ export class CustomerCard {
         label: 'حذف',
         command: () => this.onDelete(),
       },
-      {
+    ];
+
+    if (actions.can_assign) {
+      items.push({
+        label: 'تعيين المسؤول',
+        command: () => this.onAssignEmployee(),
+      });
+    }
+
+    if (actions.can_archive) {
+      items.push({
         label: 'أرشفة',
         command: () => this.onArchive(),
-      },
-    ];
+      });
+    }
+
+    return items;
   }
 
   onCopyPhone() {
@@ -82,12 +105,6 @@ export class CustomerCard {
     this.phoneCall.emit(this.customer().id);
   }
 
-  onAcceptCustomer() {
-    this.confirmationService.confirm({
-      accept: () => this.acceptCustomer.emit(this.customer().id),
-    });
-  }
-
   onMenuToggle(menu: Menu, event: MouseEvent) {
     menu.toggle(event);
   }
@@ -96,25 +113,47 @@ export class CustomerCard {
     this.editCustomer.emit(this.customer().id);
   }
 
+  onAcceptCustomer() {
+    this.confirmationService.confirm({
+      data: {
+        prefix: 'هل تؤكد استلام العميل',
+        name: this.customer().name,
+        suffix: '؟',
+      },
+      accept: () => this.acceptCustomer.emit(this.customer().id),
+    } as ConfirmationWithData);
+  }
+
   onDelete() {
     this.confirmationService.confirm({
-      message: `هل أنت متأكد من حذف العميل ${this.customer().name}؟`,
+      data: {
+        prefix: 'هل أنت متأكد من حذف العميل',
+        name: this.customer().name,
+        suffix: '؟',
+      },
       header: 'تأكيد الحذف',
       icon: 'pi pi-exclamation-triangle',
       acceptLabel: 'نعم',
       rejectLabel: 'لا',
       accept: () => this.deleteCustomer.emit(this.customer().id),
-    });
+    } as ConfirmationWithData);
   }
 
   onArchive() {
     this.confirmationService.confirm({
-      message: `هل أنت متأكد من أرشفة العميل ${this.customer().name}؟`,
+      data: {
+        prefix: 'هل تريد نقل العميل',
+        name: this.customer().name,
+        suffix: 'للأرشيف؟',
+      },
       header: 'تأكيد الأرشفة',
       icon: 'pi pi-archive',
       acceptLabel: 'نعم',
       rejectLabel: 'لا',
       accept: () => this.archiveCustomer.emit(this.customer().id),
-    });
+    } as ConfirmationWithData);
+  }
+  onAssignEmployee() {
+    this.assignEmployee.emit(this.customer().id);
   }
 }

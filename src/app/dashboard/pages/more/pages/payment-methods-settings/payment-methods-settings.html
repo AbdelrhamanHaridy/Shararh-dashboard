@@ -1,15 +1,58 @@
 <main class="p-6 flex flex-col gap-7">
-    <section class="">
+    <section>
         <app-page-header title="إعدادات وسائل الدفع" [home]="home" [breadcrumbItems]="breadcrumbItems"
             [showActionButton]="true" (actionButtonClick)="openAddPaymentMethodDialog()"
             [actionButtonLabel]="'إضافة وسيلة دفع'"></app-page-header>
     </section>
     <p-menu #actionMenu [popup]="true" [model]="actionMenuItems" appendTo="body"></p-menu>
 
+    <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5">
+        <app-shared-kpi-card title="إجمالي وسائل الدفع" [number]="stats().total_methods"
+            iconPath="assets/icons/cards/blue_calendar.svg" iconBgColor="#EAD9FF" numberColor="#137FEC">
+        </app-shared-kpi-card>
+        <app-shared-kpi-card title="وسائل الدفع المفعلة" [number]="stats().active_methods"
+            iconPath="assets/icons/cards/circle_check.svg" iconBgColor="#D8FFDC" numberColor="#10A922">
+        </app-shared-kpi-card>
+        <app-shared-kpi-card title="إجمالي العمليات" [number]="stats().total_transactions"
+            iconPath="assets/icons/cards/star.svg" iconBgColor="#FFF3C4" numberColor="#137FEC">
+        </app-shared-kpi-card>
+        <app-shared-kpi-card title="إجمالي المبالغ المحصلة" [number]="stats().total_revenue" type="currency"
+            iconPath="assets/icons/cards/blue_calendar.svg" iconBgColor="#EAD9FF" numberColor="#10A922">
+        </app-shared-kpi-card>
+        <app-shared-kpi-card title="إجمالي الرسوم" [number]="stats().total_fees" type="currency"
+            iconPath="assets/icons/cards/timer_off.svg" iconBgColor="#FFCFCF" numberColor="#D22F27">
+        </app-shared-kpi-card>
+    </section>
+
     <section>
-        <h2 class="text-text-primary text-xl font-tajawal font-medium mb-7">
-            كشف رواتب الموظفين
-        </h2>
+        <div class="bg-white rounded-2xl p-4 mb-5 flex flex-col sm:flex-row gap-4 items-stretch sm:items-center">
+            <div class="flex flex-1 items-center gap-2 px-5 py-4 rounded-[15px] bg-[#F8FAFC]">
+                <img src="assets/icons/global/search.svg" alt="" class="w-5 h-5" />
+                <input type="search" [ngModel]="searchTerm()" (ngModelChange)="onSearchChange($event)"
+                    placeholder="بحث باسم وسيلة الدفع"
+                    class="w-full bg-transparent border-none outline-none text-right font-tajawal text-base"
+                    aria-label="بحث باسم وسيلة الدفع" />
+            </div>
+            <div class="flex flex-col gap-1 min-w-44 pg-header">
+                <!-- <label for="payment-method-month" class="text-sm font-medium text-text-primary">الشهر</label> -->
+                <p-datepicker inputId="payment-method-month" [ngModel]="selectedMonth()"
+                    (ngModelChange)="onMonthChange($event)" view="month" dateFormat="mm/yy"
+                    [showIcon]="true" iconDisplay="input" [maxDate]="today" [showClear]="true"
+                    placeholder="اختر الشهر" appendTo="body" class="w-full pg-header"></p-datepicker>
+            </div>
+            <div class="flex gap-2" aria-label="فلتر حالة وسيلة الدفع">
+                <button type="button" (click)="setActiveFilter(null)"
+                    [class]="activeFilter() === null ? 'border-primary bg-primary-op-10 text-primary' : 'border-[#E2E8F0] text-text-primary'"
+                    class="rounded-xl border px-4 py-2 text-sm font-medium cursor-pointer">الكل</button>
+                <button type="button" (click)="setActiveFilter(true)"
+                    [class]="activeFilter() === true ? 'border-primary bg-primary-op-10 text-primary' : 'border-[#E2E8F0] text-text-primary'"
+                    class="rounded-xl border px-4 py-2 text-sm font-medium cursor-pointer">مفعلة</button>
+                <button type="button" (click)="setActiveFilter(false)"
+                    [class]="activeFilter() === false ? 'border-primary bg-primary-op-10 text-primary' : 'border-[#E2E8F0] text-text-primary'"
+                    class="rounded-xl border px-4 py-2 text-sm font-medium cursor-pointer">معطلة</button>
+            </div>
+        </div>
+
         @if (isLoading()) {
         <div class="flex items-center justify-center py-10">
             <p class="text-text-secondary">جاري تحميل البيانات...</p>
@@ -46,6 +89,24 @@
                             (click)="onActionButtonClick($event, actionMenu, method)">
                             <img src="assets/icons/global/menu_dots.svg" alt="more" class="w-5 h-5" />
                         </button>
+                    </div>
+                </div>
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                    <div class="bg-background rounded-xl p-3">
+                        <span class="block text-xs text-text-secondary mb-1">العمليات</span>
+                        <strong class="text-primary">{{ method.transactionsCount ?? 0 }}</strong>
+                    </div>
+                    <div class="bg-background rounded-xl p-3">
+                        <span class="block text-xs text-text-secondary mb-1">إجمالي المبلغ</span>
+                        <strong class="text-primary">{{ method.totalAmount ?? 0 }} EGP</strong>
+                    </div>
+                    <div class="bg-background rounded-xl p-3">
+                        <span class="block text-xs text-text-secondary mb-1">الرسوم</span>
+                        <strong class="text-primary">{{ method.totalFees ?? 0 }} EGP</strong>
+                    </div>
+                    <div class="bg-background rounded-xl p-3">
+                        <span class="block text-xs text-text-secondary mb-1">نسبة الاستخدام</span>
+                        <strong class="text-primary">{{ method.usagePercentage ?? 0 }}%</strong>
                     </div>
                 </div>
                 <!-- Apps list -->

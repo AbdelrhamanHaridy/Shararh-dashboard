@@ -6,6 +6,16 @@ export interface CommunicationsResponse {
   pagination: Pagination
 }
 
+export interface CommunicationFilters {
+  page: number;
+  per_page: number;
+  communication_type?: string;
+  communication_channel?: string;
+  employee_id?: number;
+  date_from?: string;
+  date_to?: string;
+}
+
 export interface Communication {
   id: number
   lead_id: number
@@ -70,6 +80,19 @@ export interface CommunicationOptionsResponse {
   message: string;
   data: CommunicationOptionsData;
 }
+
+export interface CommunicationReasonsResponse {
+  success: boolean;
+  status: number;
+  message: string;
+  data: {
+    reasons: OptionItem[];
+  };
+}
+
+export type CommunicationReasonContext =
+  | { kind: 'lead'; leadId: number }
+  | { kind: 'customerType'; customerType: 'potential' | 'registered' };
 
 export interface SuggestedTaskItem {
   id: number;

@@ -1,4 +1,8 @@
-import { Component, Type, OnInit, signal, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, Type, OnInit, signal, inject, DestroyRef } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { FormsModule } from '@angular/forms';
+import { Subject, debounceTime, distinctUntilChanged } from 'rxjs';
+import { DatePickerModule } from 'primeng/datepicker';
 import { PageHeaderComponent } from '../../../../shared/components/page-header/page-header.component';
 import { MenuItem } from 'primeng/api';
 import { MenuModule, Menu } from 'primeng/menu';
@@ -9,13 +13,22 @@ import { EditPaymentMethodEWalletDialog } from './components/edit-payment-method
 import { EditPaymentMethodFawryPayDialog } from './components/edit-payment-method-fawry-pay-dialog/edit-payment-method-fawry-pay-dialog';
 import { EditPaymentMethodInstapayDialog } from './components/edit-payment-method-instapay-dialog/edit-payment-method-instapay-dialog';
 import { PaymentMethodsService } from './services/payment-methods-settings.service';
-import { PaymentMethod, PaymentMethodApiResponse } from './models/payment-methods-settings.model';
+import { PaymentMethod, PaymentMethodApiResponse, PaymentMethodsApiFilters, PaymentMethodsStats } from './models/payment-methods-settings.model';
 import { AddPaymentMethodDialog } from './components/add-payment-method-dialog/add-payment-method-dialog';
+import { SharedKpiCard } from '../../../../shared/components/shared-kpi-card/shared-kpi-card';
 
 @Component({
   selector: 'app-payment-methods-settings',
-  imports: [PageHeaderComponent, MenuModule, ConfirmDialogModule],
+  imports: [
+    PageHeaderComponent,
+    MenuModule,
+    ConfirmDialogModule,
+    FormsModule,
+    SharedKpiCard,
+    DatePickerModule,
+  ],
   providers: [DialogService, MessageService, ConfirmationService],
+  changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './payment-methods-settings.html',
   styleUrl: './payment-methods-settings.scss',
 })
@@ -24,6 +37,7 @@ export class PaymentMethodsSettings implements OnInit {
   private readonly dialogService = inject(DialogService);
   private readonly messageService = inject(MessageService);
   private readonly confirmationService = inject(ConfirmationService);
+  private readonly destroyRef = inject(DestroyRef);
 
   home: MenuItem = { label: 'لوحة التحكم', routerLink: '/home' };
   breadcrumbItems: MenuItem[] = [
@@ -53,19 +67,46 @@ export class PaymentMethodsSettings implements OnInit {
   activeMethod: PaymentMethod | null = null;
   paymentMethods = signal<PaymentMethod[]>([]);
   isLoading = signal(false);
+  readonly today = new Date();
+  selectedMonth = signal<Date | null>(null);
+  periodLabel = signal('');
+  searchTerm = signal('');
+  activeFilter = signal<boolean | null>(null);
+  stats = signal<PaymentMethodsStats>({
+    total_methods: 0,
+    active_methods: 0,
+    total_transactions: 0,
+    total_revenue: 0,
+    total_fees: 0,
+  });
+  private readonly search$ = new Subject<string>();
 
   ngOnInit(): void {
     this.fetchPaymentMethods();
+    this.search$
+      .pipe(debounceTime(350), distinctUntilChanged(), takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => this.fetchPaymentMethods());
   }
 
   fetchPaymentMethods(): void {
     this.isLoading.set(true);
-    this.paymentMethodsService.getPaymentMethods().subscribe({
+    const filters: PaymentMethodsApiFilters = {};
+    const selected = this.selectedMonth();
+    if (selected) filters.period = this.toPeriod(selected);
+    if (this.activeFilter() !== null) filters.is_active = this.activeFilter()!;
+    if (this.searchTerm().trim()) filters.search = this.searchTerm().trim();
+
+    this.paymentMethodsService.getPaymentMethods(filters).subscribe({
       next: (response) => {
         const methods = response.data.payment_methods.map((apiMethod) =>
           this.mapApiMethodToComponent(apiMethod),
         );
         this.paymentMethods.set(methods);
+        this.stats.set(response.data.stats);
+        this.periodLabel.set(response.data.period?.label ?? '');
+        if (response.data.period) {
+          this.selectedMonth.set(new Date(response.data.period.year, response.data.period.month - 1, 1));
+        }
         this.isLoading.set(false);
       },
       error: (error) => {
@@ -80,6 +121,36 @@ export class PaymentMethodsSettings implements OnInit {
     });
   }
 
+  onMonthChange(date: Date | null): void {
+    this.selectedMonth.set(date);
+    this.fetchPaymentMethods();
+  }
+
+  onSearchChange(value: string): void {
+    this.searchTerm.set(value);
+    this.search$.next(value);
+  }
+
+  setActiveFilter(value: boolean | null): void {
+    this.activeFilter.set(value);
+    this.fetchPaymentMethods();
+  }
+
+  private toPeriod(date: Date): string {
+    const month = String(date.getMonth() + 1).padStart(2, '0');
+    return `${date.getFullYear()}-${month}`;
+  }
+
+  private toBoolean(value: unknown): boolean {
+    if (value === true || value === 1 || value === '1' || value === 'true') {
+      return true;
+    }
+    if (value === false || value === 0 || value === '0' || value === 'false') {
+      return false;
+    }
+    return Boolean(value);
+  }
+
   private mapApiMethodToComponent(apiMethod: PaymentMethodApiResponse): PaymentMethod {
     const data = apiMethod.configs.map((config) => ({
       name: config.label,
@@ -92,9 +163,13 @@ export class PaymentMethodsSettings implements OnInit {
       name: apiMethod.name,
       time: apiMethod.processing_time || 'غير محدد',
       data: data.length > 0 ? data : undefined,
-      isActive: apiMethod.is_active,
-      hasFees: apiMethod.has_fees,
+      isActive: this.toBoolean(apiMethod.is_active),
+      hasFees: this.toBoolean(apiMethod.has_fees),
       feesPercentage: apiMethod.fees_percentage,
+      transactionsCount: apiMethod.transactions_count ?? 0,
+      totalAmount: apiMethod.total_amount ?? 0,
+      totalFees: apiMethod.total_fees ?? 0,
+      usagePercentage: apiMethod.usage_percentage ?? 0,
       apiData: apiMethod,
     };
   }
@@ -161,8 +236,8 @@ export class PaymentMethodsSettings implements OnInit {
     const payload = {
       name: formData.paymentMethodName || this.activeMethod.name,
       type: this.activeMethod.type,
-      is_active: this.activeMethod.isActive ? 1 : 0,
-      has_fees: formData.applyFees ? 1 : 0,
+      is_active: this.toBoolean(this.activeMethod.isActive),
+      has_fees: this.toBoolean(formData.applyFees),
       fees_percentage: formData.feesPercentage || null,
       sort_order: this.activeMethod.apiData.sort_order,
       icon: this.activeMethod.apiData.icon,
@@ -245,8 +320,8 @@ export class PaymentMethodsSettings implements OnInit {
     const payload = {
       name: formData.paymentMethodName,
       type: formData.paymentMethodType,
-      is_active: 1,
-      has_fees: formData.applyFees ? 1 : 0,
+      is_active: true,
+      has_fees: this.toBoolean(formData.applyFees),
       fees_percentage: formData.applyFees ? formData.feesPercentage : null,
       sort_order: (this.paymentMethods().length || 0) + 1,
       icon: null,

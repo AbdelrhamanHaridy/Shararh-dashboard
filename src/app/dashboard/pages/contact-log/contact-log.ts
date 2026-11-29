@@ -1,7 +1,22 @@
 import { CommonModule } from '@angular/common';
-import { Component, OnInit, ChangeDetectionStrategy, ChangeDetectorRef } from '@angular/core';
-import { FormGroup, FormBuilder, Validators, ReactiveFormsModule } from '@angular/forms';
+import {
+  Component,
+  OnInit,
+  OnDestroy,
+  ChangeDetectionStrategy,
+  ChangeDetectorRef,
+} from '@angular/core';
+import {
+  FormGroup,
+  FormBuilder,
+  Validators,
+  ReactiveFormsModule,
+  ValidatorFn,
+} from '@angular/forms';
+import { Subscription } from 'rxjs';
 import { ToggleSwitchModule } from 'primeng/toggleswitch';
+import { DatePickerModule } from 'primeng/datepicker';
+import { PaginatorModule } from 'primeng/paginator';
 import { SharedSelectComponent } from '../../shared/components/shared-select/shared-select.component';
 import { SharedTextInputComponent } from '../../shared/components/shared-text-input/shared-text-input.component';
 import { PageHeaderComponent } from '../../shared/components/page-header/page-header.component';
@@ -9,8 +24,10 @@ import { MenuItem } from 'primeng/api';
 import { ContactLogService } from './services/contact-log.service';
 import {
   Communication,
+  CommunicationFilters,
   OptionItem,
   CreateCommunicationPayload,
+  CommunicationReasonContext,
 } from './models/communications.model';
 import { PotentialCustomerCenterService } from '../potential-customer-center/services/potential-customer-center.service';
 import { ToastService } from '../../shared/services/toast.service';
@@ -38,6 +55,24 @@ interface SuggestedTaskView {
   title: string;
 }
 
+interface EmployeeFilterOption {
+  label: string;
+  value: number | 'all';
+}
+
+const COMMUNICATION_TYPE_LABELS: Record<string, string> = {
+  outgoing: 'صادر',
+  incoming: 'وارد / مستلم',
+  صادر: 'صادر',
+  وارد: 'وارد / مستلم',
+  مستلم: 'وارد / مستلم',
+};
+
+const REQUIRED_LEAD_SELECTION: ValidatorFn = (control) =>
+  typeof control.value === 'number' && Number.isInteger(control.value) && control.value > 0
+    ? null
+    : { required: true };
+
 @Component({
   selector: 'app-contact-log',
   imports: [
@@ -45,6 +80,8 @@ interface SuggestedTaskView {
     SharedSelectComponent,
     ReactiveFormsModule,
     ToggleSwitchModule,
+    DatePickerModule,
+    PaginatorModule,
     CommonModule,
     PageHeaderComponent,
   ],
@@ -52,17 +89,36 @@ interface SuggestedTaskView {
   styleUrl: './contact-log.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class ContactLog implements OnInit {
+export class ContactLog implements OnInit, OnDestroy {
   contactForm!: FormGroup;
   home: MenuItem = { label: 'لوحة التحكم', routerLink: '/' };
 
   breadcrumbItems: MenuItem[] = [{ label: 'سجل الاتصال', routerLink: '/contact-log' }];
 
-  // Populated from GET /admin/lead-communications/options
+  // Types and channels come from /options; reasons are fetched for the selected lead and type.
   contactTypeOptions: OptionItem[] = [];
   contactViaOptions: OptionItem[] = [];
+  communicationTypeFilterOptions: OptionItem[] = [];
+  communicationChannelFilterOptions: OptionItem[] = [];
+  employeeFilterOptions: EmployeeFilterOption[] = [];
+  canFilterByEmployee = false;
+  isLoadingEmployeeFilterOptions = true;
+  employeeFilterError = '';
   contactReasonOptions: OptionItem[] = [];
-  leadsOptions: { label: string; value: number }[] = [];
+  isLoadingContactReasons = false;
+  contactReasonPlaceholder = 'اختر العميل أو نوعه ونوع التواصل أولاً';
+  contactReasonError = '';
+  leadsOptions: { label: string; value: number | 'none' }[] = [
+    { label: 'بدون تحديد عميل', value: 'none' },
+  ];
+  readonly customerTypeOptions: OptionItem[] = [
+    { key: 'potential', value: 'potential', label: 'محتمل' },
+    { key: 'registered', value: 'registered', label: 'مسجل' },
+  ];
+  hasSelectedLead = false;
+  private reasonRequest?: Subscription;
+  private communicationsRequest?: Subscription;
+  private filterChangeSubscription?: Subscription;
 
   // Populated from GET /admin/lead-communications/suggested-tasks
   taskStats = {
@@ -74,6 +130,13 @@ export class ContactLog implements OnInit {
   suggestedTasks: SuggestedTaskView[] = [];
 
   contactLogDays: ContactLogDay[] = [];
+  communicationFilterForm!: FormGroup;
+  currentCommunicationsPage = 1;
+  lastCommunicationsPage = 1;
+  totalCommunications = 0;
+  isLoadingCommunications = false;
+  communicationsError = '';
+  showCommunicationFilters = false;
 
   constructor(
     private fb: FormBuilder,
@@ -85,40 +148,103 @@ export class ContactLog implements OnInit {
 
   ngOnInit() {
     this.contactForm = this.fb.group({
-      leadId: ['', Validators.required],
+      leadId: ['none', REQUIRED_LEAD_SELECTION],
+      customerType: ['', Validators.required],
       contactType: ['', Validators.required],
       contactVia: ['', Validators.required],
-      contactReason: ['', Validators.required],
+      contactReason: [{ value: '', disabled: true }, Validators.required],
       notes: [''],
+      nextFollowUpAt: [''],
+    });
+    this.communicationFilterForm = this.fb.group({
+      communicationType: ['all'],
+      communicationChannel: ['all'],
+      employeeId: ['all'],
+      dateRange: [null as Date[] | null],
+    });
+    this.filterChangeSubscription = this.communicationFilterForm.valueChanges.subscribe(() => {
+      this.currentCommunicationsPage = 1;
+      this.loadCommunications();
     });
 
     this.loadLeads();
     this.loadOptions();
+    this.loadEmployeeFilterOptions();
     this.loadSuggestedTasks();
     this.loadCommunications();
   }
 
+  ngOnDestroy(): void {
+    this.reasonRequest?.unsubscribe();
+    this.communicationsRequest?.unsubscribe();
+    this.filterChangeSubscription?.unsubscribe();
+  }
+
+  onReasonContextChanged(): void {
+    this.loadCommunicationReasons();
+  }
+
+  onLeadSelectionChanged(): void {
+    const selectedLeadId = this.contactForm.controls['leadId'].value;
+    this.hasSelectedLead =
+      typeof selectedLeadId === 'number' && Number.isInteger(selectedLeadId) && selectedLeadId > 0;
+
+    const customerTypeControl = this.contactForm.controls['customerType'];
+    if (this.hasSelectedLead) {
+      customerTypeControl.reset('', { emitEvent: false });
+      customerTypeControl.disable({ emitEvent: false });
+    } else {
+      customerTypeControl.enable({ emitEvent: false });
+    }
+
+    this.loadCommunicationReasons();
+    this.cdr.markForCheck();
+  }
+
   onSubmit() {
-    if (this.contactForm.invalid) {
+    if (
+      this.contactForm.invalid ||
+      this.isLoadingContactReasons ||
+      this.contactReasonOptions.length === 0 ||
+      !this.hasSelectedLead
+    ) {
       this.contactForm.markAllAsTouched();
       return;
     }
 
     const formValue = this.contactForm.value;
+    const leadId = this.contactForm.controls['leadId'].value;
+    if (typeof leadId !== 'number') {
+      return;
+    }
 
     const payload: CreateCommunicationPayload = {
       communication_type: formValue.contactType,
       communication_channel: formValue.contactVia,
       communication_reason: formValue.contactReason,
       notes: formValue.notes || undefined,
-      lead_id: Number(formValue.leadId),
+      lead_id: leadId,
     };
+    const nextFollowUpAt = formValue.nextFollowUpAt;
+    if (typeof nextFollowUpAt === 'string' && nextFollowUpAt.length > 0) {
+      payload.next_follow_up_at = `${nextFollowUpAt.replace('T', ' ')}:00`;
+    }
 
     this.contactLogService.addCommunication(payload).subscribe({
       next: () => {
-        this.contactForm.reset();
+        this.contactForm.reset({
+          leadId: 'none',
+          customerType: '',
+          contactType: '',
+          contactVia: '',
+          contactReason: '',
+          notes: '',
+          nextFollowUpAt: '',
+        });
+        this.onLeadSelectionChanged();
         this.toastService.success('تمت الإضافة', 'تم تسجيل الاتصال بنجاح');
         // Refresh the timeline and suggested tasks after a successful submission
+        this.currentCommunicationsPage = 1;
         this.loadCommunications();
         this.loadSuggestedTasks();
       },
@@ -133,9 +259,27 @@ export class ContactLog implements OnInit {
     this.contactLogService.getOptions().subscribe({
       next: (res) => {
         if (res?.data) {
-          this.contactTypeOptions = res.data.communication_types ?? [];
+          this.contactTypeOptions = (res.data.communication_types ?? []).map((option) => {
+            const valueKey = option.value.trim().toLowerCase();
+            const optionKey = option.key.trim().toLowerCase();
+
+            return {
+              ...option,
+              label:
+                COMMUNICATION_TYPE_LABELS[valueKey] ??
+                COMMUNICATION_TYPE_LABELS[optionKey] ??
+                option.label,
+            };
+          });
           this.contactViaOptions = res.data.communication_channels ?? [];
-          this.contactReasonOptions = res.data.communication_reasons ?? [];
+          this.communicationTypeFilterOptions = [
+            { key: 'all', value: 'all', label: 'كل الأنواع' },
+            ...this.contactTypeOptions,
+          ];
+          this.communicationChannelFilterOptions = [
+            { key: 'all', value: 'all', label: 'كل القنوات' },
+            ...this.contactViaOptions,
+          ];
           this.cdr.markForCheck();
         }
       },
@@ -144,6 +288,61 @@ export class ContactLog implements OnInit {
         this.toastService.error('فشل تحميل خيارات الاتصال', this.getErrorMessage(err));
       },
     });
+  }
+
+  private loadCommunicationReasons(): void {
+    this.reasonRequest?.unsubscribe();
+    this.contactReasonOptions = [];
+    this.contactReasonError = '';
+    this.contactReasonPlaceholder = 'اختر العميل أو نوعه ونوع التواصل أولاً';
+    this.contactForm.controls['contactReason'].disable({ emitEvent: false });
+    this.contactForm.controls['contactReason'].reset('', { emitEvent: false });
+
+    const communicationType = this.contactForm.controls['contactType'].value;
+    const selectedLeadId = this.contactForm.controls['leadId'].value;
+    const leadId = typeof selectedLeadId === 'number' ? selectedLeadId : null;
+    const selectedCustomerType = this.contactForm.controls['customerType'].value;
+    let context: CommunicationReasonContext | null = null;
+    if (leadId !== null && leadId > 0) {
+      context = { kind: 'lead', leadId };
+    } else if (selectedCustomerType === 'potential' || selectedCustomerType === 'registered') {
+      context = { kind: 'customerType', customerType: selectedCustomerType };
+    }
+
+    if (
+      typeof communicationType !== 'string' ||
+      communicationType.length === 0 ||
+      context === null
+    ) {
+      this.isLoadingContactReasons = false;
+      this.cdr.markForCheck();
+      return;
+    }
+
+    this.isLoadingContactReasons = true;
+    this.contactReasonPlaceholder = 'جاري تحميل الأسباب...';
+    this.cdr.markForCheck();
+    this.reasonRequest = this.contactLogService
+      .getCommunicationReasons(communicationType, context)
+      .subscribe({
+        next: (response) => {
+          this.contactReasonOptions = response.data.reasons;
+          this.isLoadingContactReasons = false;
+          this.contactReasonPlaceholder = 'اختر سبب التواصل';
+          if (this.contactReasonOptions.length > 0) {
+            this.contactForm.controls['contactReason'].enable({ emitEvent: false });
+          }
+          this.cdr.markForCheck();
+        },
+        error: (error) => {
+          console.error('Failed loading communication reasons:', error);
+          this.contactReasonError = 'تعذر تحميل أسباب التواصل';
+          this.isLoadingContactReasons = false;
+          this.contactReasonPlaceholder = 'تعذر تحميل الأسباب';
+          this.toastService.error('فشل تحميل أسباب التواصل', this.getErrorMessage(error));
+          this.cdr.markForCheck();
+        },
+      });
   }
 
   private loadSuggestedTasks() {
@@ -169,28 +368,128 @@ export class ContactLog implements OnInit {
   }
 
   private loadCommunications() {
-    this.contactLogService.getCommunications().subscribe({
+    const filterValues = this.communicationFilterForm.getRawValue();
+    const filters: CommunicationFilters = {
+      page: this.currentCommunicationsPage,
+      per_page: 15,
+    };
+
+    if (filterValues.communicationType !== 'all') {
+      filters.communication_type = filterValues.communicationType;
+    }
+    if (filterValues.communicationChannel !== 'all') {
+      filters.communication_channel = filterValues.communicationChannel;
+    }
+    if (this.canFilterByEmployee && typeof filterValues.employeeId === 'number') {
+      filters.employee_id = filterValues.employeeId;
+    }
+    const dateRange = filterValues.dateRange;
+    if (Array.isArray(dateRange)) {
+      const dateFrom = dateRange[0];
+      const dateTo = dateRange[1];
+      if (dateFrom instanceof Date && Number.isFinite(dateFrom.getTime())) {
+        filters.date_from = this.formatDateFilter(dateFrom);
+      }
+      if (dateTo instanceof Date && Number.isFinite(dateTo.getTime())) {
+        filters.date_to = this.formatDateFilter(dateTo);
+      }
+    }
+
+    this.communicationsRequest?.unsubscribe();
+    this.isLoadingCommunications = true;
+    this.communicationsError = '';
+    this.communicationsRequest = this.contactLogService.getCommunications(filters).subscribe({
       next: (res) => {
         if (res && Array.isArray(res.data)) {
           this.contactLogDays = this.groupCommunicationsByDay(res.data);
-          this.cdr.markForCheck();
         }
+        this.currentCommunicationsPage = res.pagination.current_page;
+        this.lastCommunicationsPage = res.pagination.last_page;
+        this.totalCommunications = res.pagination.total;
+        this.isLoadingCommunications = false;
+        this.cdr.markForCheck();
       },
       error: (err) => {
         console.error('Failed loading communications', err);
+        this.communicationsError = this.getErrorMessage(err);
+        this.isLoadingCommunications = false;
         this.toastService.error('فشل تحميل سجل الاتصالات', this.getErrorMessage(err));
+        this.cdr.markForCheck();
       },
     });
+  }
+
+  private loadEmployeeFilterOptions(): void {
+    this.potentialCustomerService.getLeadEmployees().subscribe({
+      next: (response) => {
+        this.canFilterByEmployee = response.data.can_filter_all;
+        if (this.canFilterByEmployee) {
+          this.employeeFilterOptions = [
+            { label: 'كل الموظفين', value: 'all' },
+            ...response.data.employees.map((employee) => ({
+              label: employee.name,
+              value: employee.id,
+            })),
+          ];
+        }
+        this.isLoadingEmployeeFilterOptions = false;
+        this.cdr.markForCheck();
+      },
+      error: (error) => {
+        console.error('Failed loading employee filter options', error);
+        this.employeeFilterError = 'تعذر تحميل قائمة الموظفين';
+        this.isLoadingEmployeeFilterOptions = false;
+        this.toastService.error('فشل تحميل الموظفين', this.getErrorMessage(error));
+        this.cdr.markForCheck();
+      },
+    });
+  }
+
+  goToCommunicationsPage(page: number): void {
+    if (page < 1 || page > this.lastCommunicationsPage || page === this.currentCommunicationsPage) {
+      return;
+    }
+    this.currentCommunicationsPage = page;
+    this.loadCommunications();
+  }
+
+  onCommunicationsPageChange(event: { page?: number | null }): void {
+    if (typeof event.page === 'number') {
+      this.goToCommunicationsPage(event.page + 1);
+    }
+  }
+
+  toggleCommunicationFilters(): void {
+    this.showCommunicationFilters = !this.showCommunicationFilters;
+  }
+
+  clearCommunicationFilters(): void {
+    this.communicationFilterForm.reset({
+      communicationType: 'all',
+      communicationChannel: 'all',
+      employeeId: 'all',
+      dateRange: null,
+    });
+  }
+
+  private formatDateFilter(date: Date): string {
+    const year = date.getFullYear();
+    const month = String(date.getMonth() + 1).padStart(2, '0');
+    const day = String(date.getDate()).padStart(2, '0');
+    return `${year}-${month}-${day}`;
   }
 
   private loadLeads() {
     this.potentialCustomerService.getLeads().subscribe({
       next: (res) => {
         if (res?.data && Array.isArray(res.data)) {
-          this.leadsOptions = res.data.map((lead: any) => ({
-            label: lead.name || lead.activity_name || '—',
-            value: lead.id,
-          }));
+          this.leadsOptions = [
+            { label: 'بدون تحديد عميل', value: 'none' },
+            ...res.data.map((lead: any) => ({
+              label: lead.name || lead.activity_name || '—',
+              value: lead.id,
+            })),
+          ];
           console.log(this.leadsOptions);
 
           this.cdr.markForCheck();
