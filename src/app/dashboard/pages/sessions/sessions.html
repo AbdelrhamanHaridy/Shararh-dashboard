@@ -19,23 +19,37 @@
     <h2 class="text-text-primary text-sm sm:text-base font-tajawal font-medium">استعرض وراقب أداء الجلسات المالية
         لموظفيك بدقة</h2>
     <section class="bg-white rounded-3xl p-4 sm:p-7 border border-[#3D4B361A] flex flex-col gap-4 relative">
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6 items-end">
-            <app-shared-select label="التاريخ" placeholder="حدد التاريخ" inputId="contactVia"
-                [options]="contactViaOptions" optionLabel="label" optionValue="value" primeNgIcon="pi pi-phone"
-                [isRequired]="true"></app-shared-select>
-            <app-shared-select label="الموظف" placeholder="اسم الموظف" inputId="contactVia"
-                [options]="contactViaOptions" optionLabel="label" optionValue="value" primeNgIcon="pi pi-phone"
-                [isRequired]="true"></app-shared-select>
-            <app-shared-select label="نوع الجلسه" placeholder="اختر نوع الجلسه" inputId="contactVia"
-                [options]="contactViaOptions" optionLabel="label" optionValue="value" primeNgIcon="pi pi-phone"
-                [isRequired]="true"></app-shared-select>
+        <div [formGroup]="filterForm" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6 items-end">
+            <app-shared-select formControlName="date" label="التاريخ" placeholder="كل الفترات"
+                inputId="session-date-filter" [options]="dateOptions" bindLabel="label" bindValue="value"
+                primeNgIcon="pi pi-calendar" (selectChange)="onFilterChange()"></app-shared-select>
+            <app-shared-select formControlName="employeeId" label="الموظف" placeholder="كل الموظفين"
+                inputId="session-employee-filter" [options]="employeeOptions" bindLabel="label" bindValue="value"
+                primeNgIcon="pi pi-user" (selectChange)="onFilterChange()"></app-shared-select>
+            <app-shared-select formControlName="type" label="نوع الجلسة" placeholder="كل الأنواع"
+                inputId="session-type-filter" [options]="sessionTypeOptions" bindLabel="label" bindValue="value"
+                primeNgIcon="pi pi-briefcase" (selectChange)="onFilterChange()"></app-shared-select>
         </div>
+        @if (filtersLoading()) {
+        <p class="text-sm text-text-secondary" role="status">جاري تحميل خيارات التصفية...</p>
+        }
+        @if (filterOptionsError()) {
+        <div class="flex items-center gap-3">
+            <p class="text-sm text-red-600" role="alert">{{ filterOptionsError() }}</p>
+            <button type="button" (click)="retryFilterOptions()"
+                class="text-sm text-primary font-medium font-tajawal hover:underline cursor-pointer">
+                إعادة المحاولة
+            </button>
+        </div>
+        }
     </section>
     @if (errorMessage()) {
     <div class="text-red-500 text-sm">{{ errorMessage() }}</div>
     }
     <section>
         <app-shared-table [tableData]="sessions()" [columns]="columns" [totalRecords]="totalSessions()"
-            [isLoading]="isLoading()" (actionClick)="onSessionAction($event)"></app-shared-table>
+            [currentPage]="currentPage()" [rowsPerPage]="perPage"
+            [isLoading]="isLoading()" (pageChange)="onPageChange($event)"
+            (actionClick)="onSessionAction($event)"></app-shared-table>
     </section>
 </main>

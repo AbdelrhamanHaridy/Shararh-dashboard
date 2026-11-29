@@ -58,7 +58,15 @@ export interface AdminSessionsData {
   communications_today: number;
   average_session_duration: string;
   sessions_today: number;
+  stats?: AdminSessionsStats;
   data: PaginatedSessions;
+}
+
+export interface AdminSessionsStats {
+  sessions_today: number;
+  total_points_today: number;
+  communications_today: number;
+  average_session_duration: string;
 }
 
 export interface AdminSessionsResponse {
@@ -76,6 +84,28 @@ export interface AdminSessionsQueryParams {
   type?: string;
   status?: string;
   search?: string; // NEW
+}
+
+export interface AdminSessionsFilterOption {
+  value: string;
+  label: string;
+}
+
+export interface AdminSessionsFilterEmployee {
+  id: number;
+  name: string;
+  role: string;
+  role_label: string;
+}
+
+export interface AdminSessionsFilterOptionsResponse {
+  status: boolean;
+  message: string;
+  data: {
+    employees: AdminSessionsFilterEmployee[];
+    types: AdminSessionsFilterOption[];
+    date_options: AdminSessionsFilterOption[];
+  };
 }
 
 // View-model shape consumed by the sessions table UI

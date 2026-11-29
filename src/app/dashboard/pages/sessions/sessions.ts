@@ -6,12 +6,24 @@ import { SharedSelectComponent } from '../../shared/components/shared-select/sha
 import { SharedTableComponent } from '../../shared/components/shared-table/shared-table.component';
 import { Router } from '@angular/router';
 import { SessionsService } from './services/sessions.service';
-import { ApiSession, SessionRow } from './models/session.model';
+import { ApiSession, AdminSessionsQueryParams, SessionRow } from './models/session.model';
 import { ToastService } from '../../shared/services/toast.service';
+import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
+
+interface SessionSelectOption {
+  label: string;
+  value: string | number;
+}
 
 @Component({
   selector: 'app-sessions',
-  imports: [PageHeaderComponent, SharedKpiCard, SharedSelectComponent, SharedTableComponent],
+  imports: [
+    PageHeaderComponent,
+    SharedKpiCard,
+    SharedSelectComponent,
+    SharedTableComponent,
+    ReactiveFormsModule,
+  ],
   templateUrl: './sessions.html',
   styleUrl: './sessions.scss',
 })
@@ -23,12 +35,20 @@ export class Sessions implements OnInit {
   home: MenuItem = { label: 'لوحة التحكم', routerLink: '/' };
   breadcrumbItems: MenuItem[] = [{ label: 'الجلسات', routerLink: '/sessions' }];
 
-  contactViaOptions = [
-    { label: 'هاتف', value: 'phone' },
-    { label: 'بريد الكتروني', value: 'email' },
-    { label: 'واتس اب', value: 'whatsapp' },
-    { label: 'الموقع المجاني', value: 'website' },
-  ];
+  readonly perPage = 15;
+  readonly filterForm = new FormGroup({
+    date: new FormControl({ value: '', disabled: true }, { nonNullable: true }),
+    employeeId: new FormControl<string | number>(
+      { value: '', disabled: true },
+      { nonNullable: true },
+    ),
+    type: new FormControl({ value: '', disabled: true }, { nonNullable: true }),
+  });
+  dateOptions: SessionSelectOption[] = [{ label: 'كل الفترات', value: '' }];
+  employeeOptions: SessionSelectOption[] = [{ label: 'كل الموظفين', value: '' }];
+  sessionTypeOptions: SessionSelectOption[] = [{ label: 'كل الأنواع', value: '' }];
+  filtersLoading = signal(true);
+  filterOptionsError = signal<string | null>(null);
 
   columns = [
     { field: 'employeeName', header: 'اسم الموظف' },
@@ -62,21 +82,76 @@ export class Sessions implements OnInit {
   averageSessionDuration = signal('00:00');
 
   ngOnInit(): void {
+    this.loadFilterOptions();
     this.fetchSessions();
+  }
+
+  private loadFilterOptions(): void {
+    this.filtersLoading.set(true);
+    this.filterOptionsError.set(null);
+    this.sessionsService.getAdminSessionFilterOptions().subscribe({
+      next: (response) => {
+        this.dateOptions = [
+          { label: 'كل الفترات', value: '' },
+          ...response.data.date_options,
+        ];
+        this.employeeOptions = [
+          { label: 'كل الموظفين', value: '' },
+          ...response.data.employees.map((employee) => ({
+            label: employee.name,
+            value: employee.id,
+          })),
+        ];
+        this.sessionTypeOptions = [
+          { label: 'كل الأنواع', value: '' },
+          ...response.data.types,
+        ];
+        this.filtersLoading.set(false);
+        this.filterForm.enable({ emitEvent: false });
+      },
+      error: (error) => {
+        console.error('Failed to load session filter options', error);
+        const message = error?.error?.message || 'تعذر تحميل خيارات التصفية';
+        this.filterOptionsError.set(message);
+        this.filtersLoading.set(false);
+        this.toastService.error('فشل تحميل خيارات التصفية', message);
+      },
+    });
+  }
+
+  retryFilterOptions(): void {
+    this.loadFilterOptions();
+  }
+
+  onFilterChange(): void {
+    this.fetchSessions(1);
   }
 
   fetchSessions(page: number = 1): void {
     this.isLoading.set(true);
     this.errorMessage.set(null);
 
-    this.sessionsService.getAdminSessions({ page }).subscribe({
+    const filterValues = this.filterForm.getRawValue();
+    const params: AdminSessionsQueryParams = { page, per_page: this.perPage };
+    if (filterValues.date) {
+      params.date = filterValues.date;
+    }
+    if (typeof filterValues.employeeId === 'number') {
+      params.employee_id = filterValues.employeeId;
+    }
+    if (filterValues.type) {
+      params.type = filterValues.type;
+    }
+
+    this.sessionsService.getAdminSessions(params).subscribe({
       next: (res) => {
         const payload = res.data;
+        const stats = payload.stats ?? payload;
 
-        this.sessionsToday.set(payload.sessions_today);
-        this.totalPointsToday.set(payload.total_points_today);
-        this.communicationsToday.set(payload.communications_today);
-        this.averageSessionDuration.set(payload.average_session_duration);
+        this.sessionsToday.set(stats.sessions_today);
+        this.totalPointsToday.set(stats.total_points_today);
+        this.communicationsToday.set(stats.communications_today);
+        this.averageSessionDuration.set(stats.average_session_duration);
 
         this.sessions.set(payload.data.data.map((s) => this.mapSession(s)));
         this.totalSessions.set(payload.data.total);
