@@ -3,7 +3,6 @@ import {
   inject,
   OnInit,
   signal,
-  computed,
   ChangeDetectionStrategy,
 } from '@angular/core';
 import { DialogService } from 'primeng/dynamicdialog';
@@ -18,6 +17,7 @@ import { BaseComponent } from '../../../../shared/services/base.component';
 import { Coupon, CouponStats } from './models/coupons-and-discount-codes.model';
 import { AddCouponDialog } from './components/add-coupon-dialog/add-coupon-dialog';
 import { EditCouponDialog } from './components/edit-coupon-dialog/edit-coupon-dialog';
+import { AssignCouponResponsibleDialog } from './components/assign-coupon-responsible-dialog/assign-coupon-responsible-dialog';
 
 @Component({
   selector: 'app-coupons-and-discount-codes',
@@ -42,7 +42,7 @@ export class CouponsAndDiscountCodes extends BaseComponent {
   columns = [
     { field: 'code', header: 'الكوبون', style: { color: '#1A1C18' } },
     { field: 'target_type_label', header: 'المستهدفين', style: { color: '#1A1C18' } },
-    { field: 'creatorFullName', header: 'المسؤول', style: { color: '#1A1C18' } },
+    { field: 'responsibleFullName', header: 'المسؤول', style: { color: '#1A1C18' } },
     {
       field: 'used_count',
       header: 'عدد المستخدمين',
@@ -50,40 +50,59 @@ export class CouponsAndDiscountCodes extends BaseComponent {
     },
     { field: 'created_at', header: 'تاريخ الإنشاء' },
     { field: 'lastUsed', header: 'آخر استخدام' },
-    { field: 'discount_value', header: 'الخصومات', style: { color: '#1A1C18' } },
+    { field: 'discountDisplay', header: 'الخصم', style: { color: '#1A1C18' } },
     { field: 'coupon_status', header: 'الحالة' },
     { field: 'coupon_actions', header: '' },
   ];
 
   coupons = signal<Coupon[]>([]);
-  totalCoupons = computed(() => this.coupons().length);
+  totalCoupons = signal(0);
   stats = signal<CouponStats | null>(null);
   isLoading: boolean = false;
+  currentPage = signal(1);
+  readonly rowsPerPage = 15;
+
   ngOnInit(): void {
     this.loadCoupons();
     this.loadStats();
   }
 
-  private loadCoupons(): void {
+  private loadCoupons(page = this.currentPage()): void {
     this.isLoading = true;
     this.couponsService
-      .getCoupons()
+      .getCoupons({ page, per_page: this.rowsPerPage })
       .pipe(takeUntil(this.destroy$))
       .subscribe({
         next: (data) => {
           this.coupons.set(
-            data.data.map((coupon) => ({
-              ...coupon,
-              creatorFullName: coupon.creator.full_name,
-              coupon_status: coupon.status,
-            })),
+            data.data.map((coupon) => {
+              const discountDisplay =
+                coupon.discount_type === 'percentage'
+                  ? `${coupon.discount_value}%`
+                  : `${coupon.discount_value} EGP`;
+
+              return {
+                ...coupon,
+                responsibleFullName: coupon.responsible?.full_name ?? 'غير معين',
+                lastUsed: coupon.latest_usage_at ?? coupon.last_used_at ?? '-',
+                discountDisplay,
+                coupon_status: coupon.status,
+              };
+            }),
           );
+          this.totalCoupons.set(data.pagination.total);
+          this.currentPage.set(data.pagination.current_page);
           this.isLoading = false;
         },
-        error: () => {
+        error: (error) => {
+          console.error('Failed to load coupons:', error);
           this.isLoading = false;
         },
       });
+  }
+
+  onPageChange(page: number): void {
+    this.loadCoupons(page);
   }
 
   private loadStats(): void {
@@ -180,7 +199,23 @@ export class CouponsAndDiscountCodes extends BaseComponent {
   }
 
   private assignManager(row: any): void {
-    this.router.navigate(['/coupons/assign-manager', row.id]);
+    const ref = this.dialogService.open(AssignCouponResponsibleDialog, {
+      header: 'تعيين مسؤول للكوبون',
+      width: '420px',
+      modal: true,
+      closable: true,
+      breakpoints: { '960px': '75vw', '640px': '90vw' },
+      data: {
+        couponId: row.id,
+        responsibleId: row.assigned_to ?? null,
+      },
+    });
+
+    ref?.onClose.pipe(takeUntil(this.destroy$)).subscribe((result) => {
+      if (result?.success) {
+        this.loadCoupons();
+      }
+    });
   }
 
   private toggleCouponStatus(row: any): void {

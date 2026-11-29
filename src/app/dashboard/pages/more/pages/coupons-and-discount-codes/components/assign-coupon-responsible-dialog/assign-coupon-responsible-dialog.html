@@ -1,0 +1,30 @@
+<form [formGroup]="assignmentForm" (ngSubmit)="assignResponsible()" class="flex flex-col gap-6" dir="rtl">
+    @if (isLoading()) {
+    <p class="text-sm text-text-secondary font-tajawal" role="status">جاري تحميل المسؤولين...</p>
+    } @else if (loadError()) {
+    <p class="text-sm text-red-600 font-tajawal" role="alert">{{ loadError() }}</p>
+    } @else if (responsibles().length === 0) {
+    <p class="text-sm text-text-secondary font-tajawal">لا يوجد مسؤولون متاحون للتعيين</p>
+    } @else {
+    <app-shared-select formControlName="responsibleId" label="الموظف أو المدير المسؤول" placeholder="اختر المسؤول"
+        inputId="coupon-responsible" [options]="responsibles()" bindLabel="label" bindValue="value"
+        primeNgIcon="pi pi-users" [isRequired]="true">
+    </app-shared-select>
+    }
+
+    <div class="flex gap-3">
+        <button type="submit"
+            [disabled]="assignmentForm.invalid || isSubmitting() || isLoading() || responsibles().length === 0"
+            class="flex-1 cursor-pointer rounded-xl bg-primary px-4 py-3 text-white font-tajawal transition-opacity disabled:cursor-not-allowed disabled:opacity-50">
+            @if (isSubmitting()) {
+            جاري التعيين...
+            } @else {
+            تعيين
+            }
+        </button>
+        <button type="button" (click)="ref.close()"
+            class="flex-1 cursor-pointer rounded-xl bg-gray-100 px-4 py-3 text-text-primary font-tajawal hover:bg-gray-200">
+            إلغاء
+        </button>
+    </div>
+</form>

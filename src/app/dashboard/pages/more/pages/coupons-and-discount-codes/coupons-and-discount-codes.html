@@ -29,6 +29,7 @@
 
     <section class="">
         <app-shared-table [isLoading]="isLoading" [tableData]="coupons()" [columns]="columns"
-            [totalRecords]="totalCoupons()" (actionClick)="onActionClick($event)"></app-shared-table>
+            [totalRecords]="totalCoupons()" [currentPage]="currentPage()" [rowsPerPage]="rowsPerPage"
+            (pageChange)="onPageChange($event)" (actionClick)="onActionClick($event)"></app-shared-table>
     </section>
 </main>

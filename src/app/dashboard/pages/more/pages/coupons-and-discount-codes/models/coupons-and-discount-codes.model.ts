@@ -11,25 +11,55 @@ export interface Coupon {
   code: string;
   title: string;
   description: string;
-  discountType: string;
-  discountTypeLabel: string;
-  discountValue: number;
-  maxDiscountAmount?: number;
-  usageLimit?: number;
-  usedCount: number;
-  targetType: string;
-  targetTypeLabel: string;
-  startsAt: string;
-  expiresAt?: string;
+  discount_type: string;
+  discount_type_label: string;
+  discount_value: number;
+  max_discount_amount: number | null;
+  usage_limit: number | null;
+  used_count: number;
+  target_type: string;
+  target_type_label: string;
+  starts_at: string;
+  expires_at: string | null;
   status: string;
-  statusLabel: string;
-  isDateExpired: boolean;
-  isEffectivelyActive: boolean;
-  createdBy: number;
+  status_label: string;
+  is_date_expired: boolean;
+  is_effectively_active: boolean;
+  created_by: number;
+  assigned_to: number | null;
   creator: Creator;
-  applicablePlans: any[];
-  createdAt: string;
-  updatedAt: string;
+  responsible: CouponResponsibleSummary | null;
+  applicable_plans: Array<{ id: number; name: string }>;
+  latest_usage_at?: string | null;
+  last_used_at?: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface CouponResponsibleSummary {
+  id: number;
+  first_name: string;
+  last_name: string;
+  full_name: string;
+}
+
+export interface CouponResponsible {
+  id: number;
+  name: string;
+  full_name: string;
+  email: string;
+  role: string;
+  role_label: string;
+  is_system_admin: boolean;
+}
+
+export interface CouponResponsiblesResponse {
+  success: boolean;
+  status: number;
+  message: string;
+  data: {
+    responsibles: CouponResponsible[];
+  };
 }
 
 export interface Creator {
@@ -40,13 +70,13 @@ export interface Creator {
 }
 
 export interface Pagination {
-  currentPage: number;
-  lastPage: number;
-  perPage: number;
+  current_page: number;
+  last_page: number;
+  per_page: number;
   total: number;
   from: number;
   to: number;
-  hasMorePages: boolean;
+  has_more_pages: boolean;
 }
 
 export interface CouponStats {

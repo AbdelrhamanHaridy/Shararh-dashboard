@@ -8,6 +8,7 @@ import {
   Coupon,
   CouponStatsResponse,
   CouponDetailResponse,
+  CouponResponsiblesResponse,
 } from '../models/coupons-and-discount-codes.model';
 
 @Injectable({
@@ -40,6 +41,9 @@ export class CouponsAndDiscountCodesService {
 
     if (params) {
       // Pagination
+      if (params.page) {
+        httpParams = httpParams.set('page', params.page.toString());
+      }
       if (params.per_page) {
         httpParams = httpParams.set('per_page', params.per_page.toString());
       }
@@ -84,6 +88,23 @@ export class CouponsAndDiscountCodesService {
    */
   getCouponById(id: number): Observable<CouponDetailResponse> {
     return this.http.get<CouponDetailResponse>(`${this.couponApiUrl}/${id}`);
+  }
+
+  getCouponResponsibles(): Observable<CouponResponsiblesResponse> {
+    return this.http.get<CouponResponsiblesResponse>(`${this.couponApiUrl}/responsibles`);
+  }
+
+  assignCouponResponsible(
+    couponId: number,
+    responsibleId: number,
+    isReassignment: boolean,
+  ): Observable<{ success: boolean; status: number; message: string }> {
+    const url = `${this.couponApiUrl}/${couponId}/assign`;
+    const payload = { assigned_to: responsibleId };
+
+    return isReassignment
+      ? this.http.patch<{ success: boolean; status: number; message: string }>(url, payload)
+      : this.http.post<{ success: boolean; status: number; message: string }>(url, payload);
   }
 
   /**
@@ -148,6 +169,7 @@ export class CouponsAndDiscountCodesService {
  */
 export interface CouponFilterParams {
   // Pagination
+  page?: number;
   per_page?: number;
 
   // Filters
