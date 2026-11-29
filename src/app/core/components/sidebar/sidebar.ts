@@ -112,6 +112,10 @@ export class Sidebar {
     );
   }
 
+  logout(): void {
+    this.authService.logout();
+  }
+
   private getDashboardRoute(): string {
     const roles = this.authService.getCurrentUser()?.roles ?? [];
     const employeeRoles = ['supervisor', 'customer_service', 'sales', 'technical_support'];
