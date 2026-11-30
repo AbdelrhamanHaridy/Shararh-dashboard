@@ -1,9 +1,9 @@
 import { Component, input, output } from '@angular/core';
-import { Confirmation, ConfirmationService, MenuItem } from 'primeng/api';
+import { Confirmation, ConfirmationService } from 'primeng/api';
 import { ConfirmDialogModule } from 'primeng/confirmdialog';
-import { MenuModule } from 'primeng/menu';
-import { Menu } from 'primeng/menu';
 import { LeadActions } from '../../models/potential-customer-center.model';
+import { ContextMenuItem } from '../../../../shared/services/context-menu.service';
+import { MenuTriggerDirective } from '../../../../shared/directives/menu-trigger.directive';
 
 export interface Customer {
   id: number;
@@ -20,6 +20,7 @@ export interface Customer {
   notes: string;
   actions: LeadActions;
 }
+
 interface ConfirmationWithData extends Confirmation {
   data?: {
     prefix: string;
@@ -29,8 +30,7 @@ interface ConfirmationWithData extends Confirmation {
 }
 @Component({
   selector: 'app-customer-card',
-  standalone: true,
-  imports: [ConfirmDialogModule, MenuModule],
+  imports: [ConfirmDialogModule, MenuTriggerDirective],
   // NOTE: ConfirmationService is provided here so this component works
   // standalone in isolation/demos. If you render many <app-customer-card>
   // instances in a list, move ConfirmationService up to a shared ancestor
@@ -43,6 +43,7 @@ interface ConfirmationWithData extends Confirmation {
 export class CustomerCard {
   customer = input.required<Customer>();
   mode = input<'potential' | 'underImplementation'>('underImplementation');
+  archived = input(false);
   copyPhone = output<string>();
   changeStatus = output<number>();
   whatsappContact = output<number>();
@@ -52,12 +53,24 @@ export class CustomerCard {
   archiveCustomer = output<number>();
   assignEmployee = output<number>();
   editCustomer = output<number>();
+  unarchiveCustomer = output<number>();
 
   constructor(private confirmationService: ConfirmationService) {}
 
-  get menuItems(): MenuItem[] {
+  get menuItems(): ContextMenuItem[] {
+    if (this.archived()) {
+      return [
+        {
+          label: 'إلغاء الأرشفة',
+          color: '#137FEC',
+          icon: 'pi pi-undo',
+          command: () => this.onUnarchive(),
+        },
+      ];
+    }
+
     const actions = this.customer().actions;
-    const items: MenuItem[] = [
+    const items: ContextMenuItem[] = [
       {
         label: 'تغيير الحالة',
         command: () => this.onChangeStatus(),
@@ -105,10 +118,6 @@ export class CustomerCard {
     this.phoneCall.emit(this.customer().id);
   }
 
-  onMenuToggle(menu: Menu, event: MouseEvent) {
-    menu.toggle(event);
-  }
-
   onEdit() {
     this.editCustomer.emit(this.customer().id);
   }
@@ -153,6 +162,22 @@ export class CustomerCard {
       accept: () => this.archiveCustomer.emit(this.customer().id),
     } as ConfirmationWithData);
   }
+
+  onUnarchive() {
+    this.confirmationService.confirm({
+      data: {
+        prefix: 'هل تريد إلغاء أرشفة العميل',
+        name: this.customer().name,
+        suffix: '؟',
+      },
+      header: 'تأكيد إلغاء الأرشفة',
+      icon: 'pi pi-undo',
+      acceptLabel: 'نعم',
+      rejectLabel: 'لا',
+      accept: () => this.unarchiveCustomer.emit(this.customer().id),
+    } as ConfirmationWithData);
+  }
+
   onAssignEmployee() {
     this.assignEmployee.emit(this.customer().id);
   }

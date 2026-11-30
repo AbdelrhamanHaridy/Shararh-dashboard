@@ -1,5 +1,6 @@
 <section class="px-6">
-    <app-page-header title="مركز العملاء المحتملين" [home]="home" [breadcrumbItems]="breadcrumbItems"></app-page-header>
+    <app-page-header title="أرشيف العملاء المحتملين" [home]="home"
+        [breadcrumbItems]="breadcrumbItems"></app-page-header>
 </section>
 <!-- <section class="p-6 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-2.5">
     <app-shared-kpi-card [title]="'إجمالي المستخدمين'" [number]="180" iconPath="assets/icons/cards/people.svg"
@@ -74,7 +75,8 @@
 <section class="p-6">
     <div class="grid grid-cols-1 md:grid-cols-2 2xl:grid-cols-3 gap-5">
         @for (customer of currentCustomers; track customer.id) {
-        <app-customer-card [customer]="customer" [mode]="activeTab" (copyPhone)="copyToClipboard($event)"
+        <app-customer-card [customer]="customer" [mode]="activeTab" [archived]="true"
+            (unarchiveCustomer)="onUnarchiveCustomer($event)" (copyPhone)="copyToClipboard($event)"
             (changeStatus)="onChangeStatus($event)" (whatsappContact)="onWhatsappContact($event)"
             (phoneCall)="onPhoneCall($event)" (acceptCustomer)="onAcceptCustomer($event)" />
         }

@@ -21,7 +21,10 @@ export class ArchiveUsers implements OnInit {
 
   home: MenuItem = { label: 'لوحة التحكم', routerLink: '/home' };
 
-  breadcrumbItems: MenuItem[] = [{ label: 'قاعدة بيانات المستخدمين', routerLink: '/users' }];
+  breadcrumbItems: MenuItem[] = [
+    { label: 'الأرشيف', routerLink: '/archive' },
+    { label: 'أرشيف المستخدمين', routerLink: '/archive/users' },
+  ];
 
   onAddUser(): void {
     this.router.navigate(['/user-database/add-new-user/add-merchant-for-first-time']);

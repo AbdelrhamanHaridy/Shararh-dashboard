@@ -16,7 +16,10 @@ export class ArchiveSessions {
   private readonly router = inject(Router);
 
   home: MenuItem = { label: 'لوحة التحكم', routerLink: '/' };
-  breadcrumbItems: MenuItem[] = [{ label: 'الجلسات', routerLink: '/sessions' }];
+  breadcrumbItems: MenuItem[] = [
+    { label: 'الأرشيف', routerLink: '/archive' },
+    { label: 'أرشيف الجلسات', routerLink: '/archive/sessions' },
+  ];
 
   contactViaOptions = [
     { label: 'هاتف', value: 'phone' },

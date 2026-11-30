@@ -8,6 +8,7 @@ import {
 } from '../../../potential-customer-center/components/customer-card/customer-card';
 import { PotentialCustomerCenterService } from '../../../potential-customer-center/services/potential-customer-center.service';
 import { Lead } from '../../../potential-customer-center/models/potential-customer-center.model';
+import { ToastService } from '../../../../shared/services/toast.service';
 
 const STATUS_STYLE_MAP: Record<string, { color: string; bgColor: string }> = {
   new: { color: '#137FEC', bgColor: '#E3F2FD' },
@@ -38,11 +39,15 @@ export class ArchivePotentialCustomerCenter implements OnInit, OnDestroy {
   constructor(
     private potentialCustomerService: PotentialCustomerCenterService,
     private cdr: ChangeDetectorRef,
+    private toastService: ToastService,
   ) {}
 
   isLoading = false;
   home: MenuItem = { label: 'لوحة التحكم', routerLink: '/' };
-  breadcrumbItems = [{ label: 'مركز العملاء المحتملين' }];
+  breadcrumbItems: MenuItem[] = [
+    { label: 'الأرشيف', routerLink: '/archive' },
+    { label: 'أرشيف العملاء المحتملين', routerLink: '/archive/potential-customer-center' },
+  ];
 
   activeTab: 'potential' | 'underImplementation' = 'potential';
 
@@ -201,5 +206,19 @@ export class ArchivePotentialCustomerCenter implements OnInit, OnDestroy {
     console.log('Accept customer:', customerId);
     // Add accept customer logic here
     // This could move the customer from potential to under implementation
+  }
+
+  onUnarchiveCustomer(customerId: number): void {
+    this.potentialCustomerService.unarchiveLead(customerId).subscribe({
+      next: () => {
+        this.toastService.success('تم إلغاء الأرشفة', 'تمت إعادة العميل إلى قائمة العملاء');
+        this.loadArchivedLeads();
+      },
+      error: (error: unknown) => {
+        console.error('Failed to unarchive lead:', error);
+        this.toastService.error('فشل إلغاء الأرشفة', 'تعذر إعادة العميل من الأرشيف');
+        this.cdr.markForCheck();
+      },
+    });
   }
 }

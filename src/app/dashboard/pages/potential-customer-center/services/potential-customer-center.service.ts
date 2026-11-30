@@ -59,6 +59,10 @@ export class PotentialCustomerCenterService {
     return this.http.patch(`${this.apiUrl}/${leadId}/archive`, {});
   }
 
+  unarchiveLead(leadId: number): Observable<any> {
+    return this.http.patch(`${this.apiUrl}/${leadId}/archive`, {});
+  }
+
   claimLead(leadId: number): Observable<any> {
     return this.http.post(`${this.apiUrl}/${leadId}/claim`, {});
   }
