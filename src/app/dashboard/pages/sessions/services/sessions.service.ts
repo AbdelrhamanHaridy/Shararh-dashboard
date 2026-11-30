@@ -23,15 +23,15 @@ export class SessionsService {
   private readonly baseUrl = `${environment.baseAPIURL}/admin/admin-sessions`;
 
   getAdminSessions(params: AdminSessionsQueryParams = {}): Observable<AdminSessionsResponse> {
-    let httpParams = new HttpParams();
-
-    Object.entries(params).forEach(([key, value]) => {
-      if (value !== undefined && value !== null && value !== '') {
-        httpParams = httpParams.set(key, value);
-      }
+    return this.http.get<AdminSessionsResponse>(this.baseUrl, {
+      params: this.buildParams(params),
     });
+  }
 
-    return this.http.get<AdminSessionsResponse>(this.baseUrl, { params: httpParams });
+  getArchivedAdminSessions(params: AdminSessionsQueryParams = {}): Observable<AdminSessionsResponse> {
+    return this.http.get<AdminSessionsResponse>(`${this.baseUrl}/archived`, {
+      params: this.buildParams(params),
+    });
   }
 
   getAdminSessionFilterOptions(): Observable<AdminSessionsFilterOptionsResponse> {
@@ -57,5 +57,21 @@ export class SessionsService {
 
   archiveSession(id: number | string): Observable<ArchiveSessionResponse> {
     return this.http.patch<ArchiveSessionResponse>(`${this.baseUrl}/${id}/archive`, {});
+  }
+
+  unarchiveSession(id: number | string): Observable<ArchiveSessionResponse> {
+    return this.http.patch<ArchiveSessionResponse>(`${this.baseUrl}/${id}/archive`, {});
+  }
+
+  private buildParams(params: AdminSessionsQueryParams): HttpParams {
+    let httpParams = new HttpParams();
+
+    Object.entries(params).forEach(([key, value]) => {
+      if (value !== undefined && value !== null && value !== '') {
+        httpParams = httpParams.set(key, value);
+      }
+    });
+
+    return httpParams;
   }
 }

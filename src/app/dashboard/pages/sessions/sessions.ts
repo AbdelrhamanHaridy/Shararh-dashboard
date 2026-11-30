@@ -136,8 +136,8 @@ export class Sessions implements OnInit {
     if (filterValues.date) {
       params.date = filterValues.date;
     }
-    if (typeof filterValues.employeeId === 'number') {
-      params.employee_id = filterValues.employeeId;
+    if (filterValues.employeeId !== '') {
+      params.employee = filterValues.employeeId;
     }
     if (filterValues.type) {
       params.type = filterValues.type;
@@ -178,6 +178,7 @@ export class Sessions implements OnInit {
 
     return {
       id: s.id,
+      is_archived: s.is_archived ?? false,
       avatarUrl: s.user.avatar || 'assets/testing/avatar.png',
       employeeName: s.user.name,
       jobTitle: s.user.job_title,

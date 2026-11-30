@@ -1,11 +1,11 @@
 export interface SessionUser {
   id: number;
   name: string;
-  first_name: string;
-  last_name: string;
-  email: string;
-  phone: string;
-  avatar: string | null;
+  first_name?: string;
+  last_name?: string;
+  email?: string;
+  phone?: string;
+  avatar?: string | null;
   job_title: string;
 }
 
@@ -26,8 +26,8 @@ export interface ApiSession {
   review_status: string;
   review_status_label: string;
   total_points: number;
-  is_archived: boolean;
-  created_at: string;
+  is_archived?: boolean;
+  created_at?: string;
 }
 
 export interface PaginationLink {
@@ -40,17 +40,17 @@ export interface PaginationLink {
 export interface PaginatedSessions {
   current_page: number;
   data: ApiSession[];
-  first_page_url: string;
-  from: number | null;
-  last_page: number;
-  last_page_url: string;
-  links: PaginationLink[];
-  next_page_url: string | null;
-  path: string;
   per_page: number;
-  prev_page_url: string | null;
-  to: number | null;
   total: number;
+  first_page_url?: string;
+  from?: number | null;
+  last_page?: number;
+  last_page_url?: string;
+  links?: PaginationLink[];
+  next_page_url?: string | null;
+  path?: string;
+  prev_page_url?: string | null;
+  to?: number | null;
 }
 
 export interface AdminSessionsData {
@@ -70,8 +70,8 @@ export interface AdminSessionsStats {
 }
 
 export interface AdminSessionsResponse {
-  success: boolean;
-  status: number;
+  success?: boolean;
+  status: boolean | number;
   message: string;
   data: AdminSessionsData;
 }
@@ -80,10 +80,19 @@ export interface AdminSessionsQueryParams {
   page?: number;
   per_page?: number;
   date?: string;
+  date_from?: string;
+  date_to?: string;
+  start_date?: string;
+  end_date?: string;
+  employee?: string | number;
   employee_id?: number;
+  user_id?: number;
   type?: string;
+  session_type?: string;
   status?: string;
-  search?: string; // NEW
+  rating?: string;
+  review_status?: string;
+  search?: string;
 }
 
 export interface AdminSessionsFilterOption {
@@ -111,6 +120,7 @@ export interface AdminSessionsFilterOptionsResponse {
 // View-model shape consumed by the sessions table UI
 export interface SessionRow {
   id: number;
+  is_archived: boolean;
   avatarUrl: string;
   employeeName: string;
   jobTitle: string;

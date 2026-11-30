@@ -91,10 +91,18 @@ export class SharedTableComponent implements OnChanges {
         label: 'عرض تفاصيل الجلسه',
         command: () => this.actionClick.emit({ action: 'viewSession', row }),
       },
-      {
-        label: 'أرشفة الجلسه',
-        command: () => this.actionClick.emit({ action: 'archiveSession', row }),
-      },
+      row.is_archived
+        ? {
+            label: 'إلغاء أرشفة الجلسة',
+            icon: 'pi pi-undo',
+            command: () => this.actionClick.emit({ action: 'unarchiveSession', row }),
+          }
+        : {
+            label: 'أرشفة الجلسة',
+            icon: 'pi pi-archive',
+            color: '#D22F27',
+            command: () => this.actionClick.emit({ action: 'archiveSession', row }),
+          },
     ];
   }
   getUsersMenuItems(row: User): ContextMenuItem[] {

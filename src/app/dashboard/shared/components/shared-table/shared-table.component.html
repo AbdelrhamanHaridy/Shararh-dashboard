@@ -75,6 +75,19 @@
                 <p class="text-[#1A1C18] text-base font-bold"> <span
                         class="text-primary text-[10px] font-medium">EGP</span> {{ row[col.field] }}</p>
                 }
+                @case('operations') {
+                <div class="flex items-center justify-center gap-3">
+                    <span>{{ row[col.field] }}</span>
+                    <button type="button"
+                        (click)="onActionClick(row.is_archived ? 'unarchiveSession' : 'archiveSession', row); $event.stopPropagation()"
+                        [attr.aria-label]="row.is_archived ? 'إلغاء أرشفة الجلسة' : 'أرشفة الجلسة'"
+                        [title]="row.is_archived ? 'إلغاء أرشفة الجلسة' : 'أرشفة الجلسة'"
+                        class="p-2 rounded-lg transition-colors cursor-pointer hover:bg-gray-100"
+                        [class.text-primary]="row.is_archived" [class.text-red-600]="!row.is_archived">
+                        <i [class]="row.is_archived ? 'pi pi-undo' : 'pi pi-archive'" aria-hidden="true"></i>
+                    </button>
+                </div>
+                }
                 @case('discount_value') {
                 <p class="text-[#1A1C18] text-base font-bold"> {{ row[col.field] }}%</p>
                 }
@@ -86,11 +99,11 @@
                 </div>
                 }
                 @case('session_actions') {
-                <div class="card flex justify-center">
+                <div class="card flex items-center justify-center gap-2">
                     <button type="button" [appMenuTrigger]="getSessionMenuItems(row)"
                         class="p-1 hover:bg-gray-100 rounded-lg transition-colors cursor-pointer" title="المزيد"
                         aria-label="إجراءات الجلسة">
-                        <img src="assets/icons/global/menu_dots.svg" alt="المزيد" class="w-5 h-5" />
+                        <img src="assets/icons/global/menu_dots.svg" alt="" class="w-5 h-5" />
                     </button>
                 </div>
                 }
