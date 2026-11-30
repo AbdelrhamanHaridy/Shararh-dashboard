@@ -1,5 +1,6 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
-import { MenuItem } from 'primeng/api';
+import { ConfirmationService, MenuItem } from 'primeng/api';
+import { ConfirmDialogModule } from 'primeng/confirmdialog';
 import { PageHeaderComponent } from '../../../../shared/components/page-header/page-header.component';
 import { SharedKpiCard } from '../../../../shared/components/shared-kpi-card/shared-kpi-card';
 import { SharedSelectComponent } from '../../../../shared/components/shared-select/shared-select.component';
@@ -27,7 +28,9 @@ interface SessionSelectOption {
     SharedSelectComponent,
     SharedTableComponent,
     ReactiveFormsModule,
+    ConfirmDialogModule,
   ],
+  providers: [ConfirmationService],
   templateUrl: './archive-sessions.html',
   styleUrl: './archive-sessions.scss',
 })
@@ -35,6 +38,7 @@ export class ArchiveSessions implements OnInit {
   private readonly router = inject(Router);
   private readonly sessionsService = inject(SessionsService);
   private readonly toastService = inject(ToastService);
+  private readonly confirmationService = inject(ConfirmationService);
 
   home: MenuItem = { label: 'لوحة التحكم', routerLink: '/' };
   breadcrumbItems: MenuItem[] = [
@@ -180,9 +184,21 @@ export class ArchiveSessions implements OnInit {
     }
 
     if (event.action !== 'unarchiveSession') return;
-    if (!confirm('هل أنت متأكد من إلغاء أرشفة هذه الجلسة؟')) return;
 
-    this.sessionsService.unarchiveSession(event.row.id).subscribe({
+    this.confirmationService.confirm({
+      header: 'تأكيد إلغاء الأرشفة',
+      message: 'هل أنت متأكد من إلغاء أرشفة هذه الجلسة؟',
+      icon: 'pi pi-undo',
+      acceptLabel: 'إلغاء الأرشفة',
+      rejectLabel: 'إلغاء',
+      acceptButtonProps: { severity: 'success' },
+      rejectButtonProps: { severity: 'secondary', outlined: true },
+      accept: () => this.unarchiveSession(event.row),
+    });
+  }
+
+  private unarchiveSession(session: SessionRow): void {
+    this.sessionsService.unarchiveSession(session.id).subscribe({
       next: () => {
         this.toastService.success('تم إلغاء الأرشفة', 'تمت إعادة الجلسة من الأرشيف');
         this.fetchArchivedSessions(this.currentPage());

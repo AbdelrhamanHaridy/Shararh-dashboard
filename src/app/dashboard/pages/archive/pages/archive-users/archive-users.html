@@ -31,5 +31,7 @@
     </div>
 </section>
 <section class="p-6">
-    <app-shared-table [tableData]="users" [columns]="columns" [totalRecords]="totalUsers"></app-shared-table>
+    <app-shared-table [tableData]="users" [columns]="columns" [totalRecords]="totalUsers"
+        [isLoading]="isLoading" (actionClick)="onActionClick($event)"></app-shared-table>
 </section>
+<p-confirmDialog [style]="{ width: '28rem' }" dir="rtl" />

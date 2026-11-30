@@ -72,6 +72,10 @@ export class UserDatabaseService {
     return this.http.patch(`${this.apiUrl}/admin/users/${userId}/archive`, {});
   }
 
+  unarchiveUser(userId: number): Observable<any> {
+    return this.http.patch(`${this.apiUrl}/admin/users/${userId}/archive`, {});
+  }
+
   createNewUser(payload: any): Observable<any> {
     return this.http.post(`${this.apiUrl}/admin/users`, payload);
   }

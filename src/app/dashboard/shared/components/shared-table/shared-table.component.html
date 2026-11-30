@@ -17,9 +17,9 @@
 <p-table #dt [value]="tableData" [responsiveLayout]="'scroll'" class="w-full text-sm">
     <ng-template pTemplate="header">
         <tr class="text-[12px] font-medium leading-[120%] p-datatable-sortable-column text-nowrap">
-            <th *ngFor="let col of columns" pSortableColumn="{{ col.field }}" class="px-4 py-3 text-left">
-                <ng-container
-                    *ngIf="col.field !== 'actions' && col.field !== 'archive_actions' && col.field !== 'session_actions'; else noSort">
+            <th *ngFor="let col of columns" pSortableColumn="{{ col.field }}" class="px-4 py-3 text-left"
+                [ngStyle]="getColumnStyle(col)">
+                <ng-container *ngIf="!isMenuActionColumn(col.field); else noSort">
                     <span>
                         {{ col.header }}
                         <p-sortIcon [field]="col.field"></p-sortIcon>
@@ -120,6 +120,15 @@
                     <button type="button" [appMenuTrigger]="getArchiveMenuItems(row)"
                         class="p-1 hover:bg-gray-100 rounded-lg transition-colors cursor-pointer" title="المزيد">
                         <img src="assets/icons/global/menu_dots.svg" alt="المزيد" class="w-5 h-5" />
+                    </button>
+                </div>
+                }
+                @case('archived_user_actions') {
+                <div class="card flex justify-center">
+                    <button type="button" [appMenuTrigger]="getArchivedUserMenuItems(row)"
+                        class="p-1 hover:bg-gray-100 rounded-lg transition-colors cursor-pointer"
+                        title="إجراءات المستخدم" aria-label="إجراءات المستخدم">
+                        <img src="assets/icons/global/menu_dots.svg" alt="" class="w-5 h-5" />
                     </button>
                 </div>
                 }

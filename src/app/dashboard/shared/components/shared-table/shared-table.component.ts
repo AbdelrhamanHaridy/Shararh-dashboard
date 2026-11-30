@@ -80,7 +80,26 @@ export class SharedTableComponent implements OnChanges {
   }
 
   getColumnStyle(col: any): any {
-    return col.style || {};
+    return this.isMenuActionColumn(col.field)
+      ? {
+          ...(col.style || {}),
+          width: '3rem',
+          minWidth: '3rem',
+          maxWidth: '3rem',
+          padding: '0.5rem',
+        }
+      : col.style || {};
+  }
+
+  isMenuActionColumn(field: string): boolean {
+    return [
+      'actions',
+      'session_actions',
+      'users_actions',
+      'archive_actions',
+      'archived_user_actions',
+      'coupon_actions',
+    ].includes(field);
   }
 
   // These just build data now — no open/close state, no positioning,
@@ -136,6 +155,16 @@ export class SharedTableComponent implements OnChanges {
   }
   getArchiveMenuItems(row: any): ContextMenuItem[] {
     return [{ label: 'أرشفة', command: () => this.actionClick.emit({ action: 'archive', row }) }];
+  }
+
+  getArchivedUserMenuItems(row: User): ContextMenuItem[] {
+    return [
+      {
+        label: 'إلغاء الأرشفة',
+        icon: 'pi pi-undo',
+        command: () => this.actionClick.emit({ action: 'unarchiveUser', row }),
+      },
+    ];
   }
 
   getCouponMenuItems(row: any): ContextMenuItem[] {
