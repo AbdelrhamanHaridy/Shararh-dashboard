@@ -12,19 +12,23 @@
                 <i class="pi pi-user text-[#16A34A] text-lg"></i>
             </div>
             <div class="flex flex-col gap-0.5">
-                <span class="text-white text-sm font-bold">{{ employee.name }}</span>
-                <span class="text-white/80 text-xs">{{ employee.role }}</span>
+                <span class="text-white text-sm font-bold">{{ employeeName }}</span>
+                <span class="text-white/80 text-xs">{{ employeeRole }}</span>
             </div>
         </div>
  
         <div class="flex flex-row items-center gap-2 border-r border-white/25 pr-4">
             <div class="flex flex-col items-center gap-2.5 px-4 py-2">
                 <span class="text-white text-xs">ساعات العمل اليوميه</span>
-                <span class="text-[#2563EB] text-sm font-bold  py-2.5 w-full text-center bg-white rounded-lg ">{{ employee.dailyWorkHours }}</span>
+                <input type="number" min="0" step="0.5" aria-label="ساعات العمل اليومية"
+                    [(ngModel)]="settings.working_hours" [disabled]="isLoading || isSaving"
+                    class="text-[#2563EB] text-sm font-bold py-2.5 w-full text-center bg-white rounded-lg disabled:opacity-60" />
             </div>
             <div class="flex flex-col items-center gap-2.5 px-4 py-2">
                 <span class="text-white text-xs">ايام العمل الشهريه</span>
-                <span class="text-[#2563EB] text-sm font-bold  py-2.5 w-full text-center bg-white rounded-lg ">{{ employee.monthlyWorkDays }}</span>
+                <input type="number" min="0" step="1" aria-label="أيام العمل الشهرية"
+                    [(ngModel)]="settings.working_days" [disabled]="isLoading || isSaving"
+                    class="text-[#2563EB] text-sm font-bold py-2.5 w-full text-center bg-white rounded-lg disabled:opacity-60" />
             </div>
         </div>
     </div>
@@ -36,7 +40,9 @@
             <div class="flex flex-col gap-2">
                 <span class="text-[#0F172A] text-sm font-medium">الراتب الأساسي</span>
                 <div class="flex flex-row items-center justify-between border border-gray-200 rounded-lg px-4 py-2.5">
-                    <span class="text-[#0F172A] text-base font-bold">{{ baseSalary }}</span>
+                    <input type="number" min="0" step="0.01" aria-label="الراتب الأساسي"
+                        [(ngModel)]="settings.base_salary" [disabled]="isLoading || isSaving"
+                        class="w-full text-[#0F172A] text-base font-bold bg-transparent outline-none disabled:opacity-60" />
                     <span class="text-[#16A34A] text-xs font-medium bg-[#DCFCE7] rounded-md px-2 py-1">{{ currency
                         }}</span>
                 </div>
@@ -45,7 +51,7 @@
             <div class="flex flex-col gap-2">
                 <span class="text-[#0F172A] text-sm font-medium">نوع الراتب</span>
                 <div class="relative">
-                    <select [(ngModel)]="selectedSalaryType"
+                    <select [(ngModel)]="settings.salary_type" [disabled]="isLoading || isSaving"
                         class="appearance-none w-full border border-gray-200 rounded-lg pr-4 pl-8 py-2.5 text-sm text-[#334155] bg-white focus:outline-none focus:ring-1 focus:ring-[#16A34A]">
                         <option *ngFor="let option of salaryTypeOptions" [value]="option.value">{{ option.label }}
                         </option>
@@ -59,20 +65,24 @@
         <!-- Incentives toggle -->
         <div class="flex flex-row items-center justify-between">
             <span class="text-[#0F172A] text-sm font-medium">تفعيل الحوافز</span>
-            <button type="button" (click)="toggleIncentives()"
-                class="relative w-11 h-6 rounded-full transition-colors cursor-pointer"
-                [ngClass]="incentivesEnabled ? 'bg-[#16A34A]' : 'bg-gray-300'">
-                <span class="absolute top-0.5 w-5 h-5 bg-white rounded-full shadow transition-all"
-                    [ngClass]="incentivesEnabled ? 'left-0.5' : 'right-0.5'"></span>
+            <button type="button" (click)="toggleIncentives()" [disabled]="isLoading || isSaving"
+                [class]="settings.incentive_enabled
+                    ? 'relative w-11 h-6 rounded-full transition-colors cursor-pointer disabled:cursor-not-allowed bg-[#16A34A]'
+                    : 'relative w-11 h-6 rounded-full transition-colors cursor-pointer disabled:cursor-not-allowed bg-gray-300'"
+                [attr.aria-pressed]="settings.incentive_enabled" aria-label="تفعيل الحوافز">
+                <span
+                    [class]="settings.incentive_enabled
+                        ? 'absolute top-0.5 left-0.5 w-5 h-5 bg-white rounded-full shadow transition-all'
+                        : 'absolute top-0.5 right-0.5 w-5 h-5 bg-white rounded-full shadow transition-all'"></span>
             </button>
         </div>
 
-        <ng-container *ngIf="incentivesEnabled">
+        <ng-container *ngIf="settings.incentive_enabled">
             <!-- Incentive type -->
             <div class="flex flex-col gap-2">
                 <span class="text-[#0F172A] text-sm font-medium">نوع الحافز</span>
                 <div class="relative">
-                    <select [(ngModel)]="selectedIncentiveType"
+                    <select [(ngModel)]="settings.incentive_type" [disabled]="isLoading || isSaving"
                         class="appearance-none w-full border border-gray-200 rounded-lg bg-[#F8FAFC] pr-4 pl-8 py-2.5 text-sm text-[#334155] focus:outline-none focus:ring-1 focus:ring-[#16A34A]">
                         <option *ngFor="let option of incentiveTypeOptions" [value]="option.value">{{ option.label }}
                         </option>
@@ -82,18 +92,19 @@
                 </div>
             </div>
 
-            <!-- Incentive amounts -->
-            <div class="flex flex-col gap-4">
-                <div class="flex flex-row items-center gap-2.5">
-                    <input type="number" [(ngModel)]="attendanceCommitmentBonus"
-                        class="w-16 text-center border border-gray-200 rounded-lg py-1.5 text-sm text-[#0F172A] font-medium focus:outline-none focus:ring-1 focus:ring-[#16A34A]" />
-                    <span class="text-[#6B6B6B] text-sm">عند الالتزام بموعد الحضور</span>
-                </div>
-                <div class="flex flex-row items-center gap-2.5">
-                    <input type="number" [(ngModel)]="dailyPointsBonus"
-                        class="w-16 text-center border border-gray-200 rounded-lg py-1.5 text-sm text-[#0F172A] font-medium focus:outline-none focus:ring-1 focus:ring-[#16A34A]" />
-                    <span class="text-[#6B6B6B] text-sm">عند تحقيق اعلي نقاط خلال اليوم</span>
-                </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <label class="flex flex-col gap-2 text-[#6B6B6B] text-sm">
+                    نسبة الحوافز
+                    <input type="number" min="0" step="0.01" [(ngModel)]="settings.percentage"
+                        [disabled]="isLoading || isSaving"
+                        class="w-full text-center border border-gray-200 rounded-lg py-2 text-sm text-[#0F172A] font-medium focus:outline-none focus:ring-1 focus:ring-[#16A34A]" />
+                </label>
+                <label class="flex flex-col gap-2 text-[#6B6B6B] text-sm">
+                    الحد الأقصى لخصم المديونية (%)
+                    <input type="number" min="0" max="100" step="0.01"
+                        [(ngModel)]="settings.max_debt_deduction_percentage" [disabled]="isLoading || isSaving"
+                        class="w-full text-center border border-gray-200 rounded-lg py-2 text-sm text-[#0F172A] font-medium focus:outline-none focus:ring-1 focus:ring-[#16A34A]" />
+                </label>
             </div>
         </ng-container>
     </div>
@@ -105,10 +116,29 @@
         <div class="grid grid-cols-2 gap-y-3 gap-x-16">
             <div *ngFor="let kpi of kpis"
                 class="flex flex-col items-center gap-2 bg-white rounded-xl p-4 border-b border-[#E2E8F0]"
-                [ngClass]="kpi.fullWidth ? 'col-span-2' : ''">
+                >
                 <img [src]="kpi.iconPath" [alt]="kpi.label" class="w-5" />
                 <span class="text-[#64748B] text-xs">{{ kpi.label }}</span>
                 <span class="text-[#0F172A] text-lg font-bold">{{ kpi.value }}</span>
+            </div>
+
+            @if (isLoading) {
+            <p class="text-center text-sm text-[#64748B]" role="status">جارٍ تحميل بيانات الراتب...</p>
+            }
+            @if (errorMessage) {
+            <p class="text-sm text-red-600" role="alert">{{ errorMessage }}</p>
+            }
+
+            <div class="flex justify-end gap-3">
+                <button type="button" (click)="onClose()"
+                    class="px-6 py-2.5 rounded-xl border border-gray-200 text-sm font-medium cursor-pointer">
+                    إغلاق
+                </button>
+                <button type="button" (click)="saveSettings()"
+                    [disabled]="isLoading || isSaving || !!errorMessage"
+                    class="px-6 py-2.5 rounded-xl bg-[#16A34A] text-white text-sm font-medium cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed">
+                    {{ isSaving ? 'جارٍ الحفظ...' : 'حفظ الإعدادات' }}
+                </button>
             </div>
         </div>
     </div>
