@@ -6,21 +6,44 @@ import { DatePickerModule } from 'primeng/datepicker';
 import { MenuItem } from 'primeng/api';
 import { Subject, catchError, of, switchMap } from 'rxjs';
 import { PageHeaderComponent } from '../../shared/components/page-header/page-header.component';
+import { DonutChartComponent } from '../../shared/charts/donut-chart/donut-chart.component';
 import {
   ProgressBoardService,
   Employee,
   ProgressBoardData,
+  CurrentPerformance,
 } from './progress-board.service';
+import { AuthService, User } from '../auth/services/auth.service';
+
+const MANAGEMENT_ROLES = ['admin', 'supervisor'];
+const EMPLOYEE_ROLES = ['customer_service', 'sales', 'technical_support'];
+
+function isEmployeeProgressUser(user: User | null): boolean {
+  if (!user) return false;
+
+  const roles = user.roles ?? [];
+  if (
+    MANAGEMENT_ROLES.includes(user.role ?? '') ||
+    roles.some((role) => MANAGEMENT_ROLES.includes(role))
+  ) {
+    return false;
+  }
+
+  if (user.interface_type) return user.interface_type === 'employee';
+  return EMPLOYEE_ROLES.includes(user.role ?? '') || roles.some((role) => EMPLOYEE_ROLES.includes(role));
+}
 
 @Component({
   selector: 'app-progress-board',
-  imports: [CommonModule, FormsModule, DatePickerModule, PageHeaderComponent],
+  imports: [CommonModule, FormsModule, DatePickerModule, PageHeaderComponent, DonutChartComponent],
   templateUrl: './progress-board.html',
   styleUrl: './progress-board.scss',
 })
 export class ProgressBoard implements OnInit {
   private readonly progressBoardService = inject(ProgressBoardService);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly authService = inject(AuthService);
+  readonly isEmployeeBoard = isEmployeeProgressUser(this.authService.getCurrentUser());
 
   home: MenuItem = { label: 'لوحة التحكم', routerLink: '/' };
   breadcrumbItems: MenuItem[] = [{ label: 'لوحة التقدم', routerLink: '/progress-board' }];
@@ -31,6 +54,23 @@ export class ProgressBoard implements OnInit {
   description = signal<string>('');
   isLoading = signal<boolean>(true);
   error = signal<string | null>(null);
+  currentPerformance = signal<CurrentPerformance | null>(null);
+  taskCompletionChartData = computed(() => {
+    const performance = this.currentPerformance();
+    if (!performance) return [];
+
+    const totalTasks = Math.max(0, performance.total_tasks_count);
+    const completedTasks = Math.min(Math.max(0, performance.completed_tasks_count), totalTasks);
+
+    if (totalTasks === 0) {
+      return [{ value: 1, name: 'لا توجد مهام', color: '#E2E8F0' }];
+    }
+
+    return [
+      { value: completedTasks, name: 'مكتملة', color: '#10A922' },
+      { value: totalTasks - completedTasks, name: 'متبقية', color: '#E2E8F0' },
+    ];
+  });
 
   // Monthly filter
   readonly today = new Date();
@@ -50,7 +90,11 @@ export class ProgressBoard implements OnInit {
           this.isLoading.set(true);
           this.error.set(null);
 
-          return this.progressBoardService.getProgressBoard(period).pipe(
+          const request$ = this.isEmployeeBoard
+            ? this.progressBoardService.getEmployeeProgress(period)
+            : this.progressBoardService.getProgressBoard(period);
+
+          return request$.pipe(
             catchError((err) => {
               console.error('Failed to load progress board:', err);
               return of(null);
@@ -65,6 +109,7 @@ export class ProgressBoard implements OnInit {
         if (!response || !response.success || !response.data) {
           this.topThree.set([]);
           this.rankedEmployees.set([]);
+          this.currentPerformance.set(null);
           this.error.set('تعذر تحميل بيانات لوحة التقدم');
           return;
         }
@@ -82,12 +127,19 @@ export class ProgressBoard implements OnInit {
   }
 
   private applyData(data: ProgressBoardData): void {
-    const top = data.top_performers.slice(0, 3);
+    const topPerformers = Array.isArray(data.top_performers) ? data.top_performers : [];
+    const top = topPerformers.slice(0, 3);
+    const otherEmployees = Array.isArray(data.other_employees)
+      ? data.other_employees
+      : Array.isArray(data.leaderboard)
+        ? data.leaderboard.filter((employee) => !top.some((performer) => performer.id === employee.id))
+        : [];
 
     // Podium order: rank 2, rank 1, rank 3. Missing ranks stay undefined so positions don't shift.
     this.topThree.set([top[1], top[0], top[2]]);
-    this.rankedEmployees.set(data.other_employees);
+    this.rankedEmployees.set(otherEmployees);
     this.description.set(data.description);
+    this.currentPerformance.set(data.current_performance ?? null);
 
     this.periodLabel.set(data.period?.label ?? data.period_label ?? '');
     this.selectedMonth.set(new Date(data.selected_year, data.selected_month - 1, 1));

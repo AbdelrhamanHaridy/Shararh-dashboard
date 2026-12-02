@@ -13,8 +13,21 @@ export interface User {
   organization_code: string | null;
   phone: string;
   account_status: string;
+  role?: string;
+  role_label?: string;
+  interface_type?: string | null;
+  avatar?: string | null;
   avatar_url: string | null;
+  branch_name?: string | null;
+  offices?: unknown[];
+  governorate?: string | null;
+  city?: string | null;
+  postal_code?: string | null;
+  email_verified_at?: string | null;
+  phone_verified_at?: string | null;
+  store?: unknown | null;
   roles: string[]; // ['admin'] or ['user'] or ['admin', 'manager']
+  permissions?: string[];
 }
 
 export interface LoginCredentials {

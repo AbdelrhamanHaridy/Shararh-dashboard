@@ -45,6 +45,23 @@ export interface ProgressBoardData {
   top_performers: Employee[];
   other_employees: Employee[];
   leaderboard: Employee[];
+  current_performance?: CurrentPerformance;
+}
+
+export interface CurrentPerformance {
+  user_id: number;
+  user_name: string;
+  avatar: string | null;
+  rank: number;
+  total_employees: number;
+  total_points: number;
+  growth_rate: string;
+  growth_rate_value: number;
+  task_completion_rate: number;
+  task_completion_rate_formatted: string;
+  completed_tasks_count: number;
+  total_tasks_count: number;
+  progress_label: string;
 }
 
 export interface ProgressBoardResponse {
@@ -52,6 +69,13 @@ export interface ProgressBoardResponse {
   status: number;
   message: string;
   data: ProgressBoardData;
+}
+
+export interface EmployeeProgressBoardResponse {
+  success: boolean;
+  status: number;
+  message: string;
+  data: ProgressBoardData & { current_performance: CurrentPerformance };
 }
 
 @Injectable({
@@ -65,10 +89,20 @@ export class ProgressBoardService {
    * @param period "YYYY-MM". When omitted, the backend uses the current month.
    */
   getProgressBoard(period?: string | null): Observable<ProgressBoardResponse> {
+    return this.http.get<ProgressBoardResponse>(`${this.apiUrl}/admin/progress-board`, {
+      params: this.buildPeriodParams(period),
+    });
+  }
+
+  getEmployeeProgress(period?: string | null): Observable<EmployeeProgressBoardResponse> {
+    return this.http.get<EmployeeProgressBoardResponse>(`${this.apiUrl}/admin/employee/progress`, {
+      params: this.buildPeriodParams(period),
+    });
+  }
+
+  private buildPeriodParams(period?: string | null): HttpParams {
     let params = new HttpParams();
-    if (period) {
-      params = params.set('period', period);
-    }
-    return this.http.get<ProgressBoardResponse>(`${this.apiUrl}/admin/progress-board`, { params });
+    if (period) params = params.set('period', period);
+    return params;
   }
 }

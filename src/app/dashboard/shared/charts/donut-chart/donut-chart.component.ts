@@ -38,6 +38,7 @@ export class DonutChartComponent implements OnChanges {
   @Input() chartTitle: string = '';
   @Input() padAngle: number = 5;
   @Input() isLoading = false;
+  @Input() showLegend = true;
 
   @Input() centerValue?: string;
   @Input() centerLabel?: string;

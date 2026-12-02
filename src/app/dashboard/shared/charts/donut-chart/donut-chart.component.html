@@ -1,10 +1,12 @@
 @if (!isLoading) {
-<div class="flex flex-row-reverse items-center justify-between gap-5 py-5">
+<div class="flex flex-row-reverse items-center gap-5 py-5" [class.justify-between]="showLegend"
+    [class.justify-center]="!showLegend">
     @if (chartTitle) {
     <h2 class="sr-only">{{ chartTitle }}</h2>
     }
 
     <!-- Legend -->
+    @if (showLegend) {
     <div class="flex flex-1 flex-col gap-4">
         @for (item of segments; track item.name) {
         <div class="flex flex-row-reverse items-center gap-2.5">
@@ -14,6 +16,7 @@
         </div>
         }
     </div>
+    }
 
     <!-- Donut ring -->
     <div class="relative shrink-0" [style.width.px]="size" [style.height.px]="size">
