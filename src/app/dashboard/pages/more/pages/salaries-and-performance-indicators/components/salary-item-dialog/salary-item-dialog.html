@@ -1,0 +1,30 @@
+<div class="flex flex-col gap-6 font-tajawal" dir="rtl">
+    <div class="flex flex-col gap-2">
+        <label for="itemAmount" class="text-[#334155] text-sm font-bold">المبلغ (EGP)</label>
+        <input id="itemAmount" type="number" min="0" step="any" [value]="amount() ?? ''"
+            (input)="onAmountInput($event)" placeholder="0"
+            class="w-full rounded-xl border-2 border-[#F1F5F9] bg-[#F8FAFC] px-4 py-3 text-sm text-[#0F172A] outline-none" />
+    </div>
+
+    <div class="flex flex-col gap-2">
+        <label for="itemDescription" class="text-[#334155] text-sm font-bold">
+            {{ isBonus ? 'سبب المكافأة' : 'سبب الخصم' }}
+        </label>
+        <textarea id="itemDescription" rows="3" [value]="description()"
+            (input)="description.set($any($event.target).value)"
+            [placeholder]="isBonus ? 'مثال: أداء استثنائي' : 'مثال: تأخر عن الحضور'"
+            class="w-full rounded-xl border-2 border-[#F1F5F9] bg-[#F8FAFC] p-4 text-sm text-[#0F172A] resize-none outline-none"></textarea>
+    </div>
+
+    <div class="flex flex-row gap-3">
+        <button type="button" (click)="submit()" [disabled]="!canSubmit()"
+            class="flex-1 py-3 rounded-xl text-white text-sm font-bold transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+            [class]="isBonus ? 'bg-primary hover:bg-[#15803D]' : 'bg-[#BA1A1A] hover:bg-[#991B1B]'">
+            {{ isSubmitting() ? 'جاري الحفظ...' : (isBonus ? 'إضافة المكافأة' : 'إضافة الخصم') }}
+        </button>
+        <button type="button" (click)="cancel()"
+            class="flex-1 py-3 rounded-xl bg-white border border-[#E2E8F0] text-[#475569] hover:bg-gray-50 text-sm font-medium transition-colors cursor-pointer">
+            إلغاء
+        </button>
+    </div>
+</div>

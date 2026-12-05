@@ -9,7 +9,7 @@ export const salariesAndPerformanceIndicatorsRoutes: Routes = [
       ),
   },
   {
-    path: 'salary-calculation',
+    path: 'salary-calculation/:id',
     loadComponent: () =>
       import('./pages/salary-calculation/salary-calculation').then((m) => m.SalaryCalculation),
   },

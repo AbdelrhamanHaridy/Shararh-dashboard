@@ -8,7 +8,7 @@ import { SuggestedTasksResponse } from '../models/suggested-tasks.model';
   providedIn: 'root',
 })
 export class SuggestedTasksService {
-  private apiUrl = environment.baseAPIURL + '/admin/suggested-tasks';
+  private apiUrl = environment.baseAPIURL + '/admin/employee-sessions/suggested-tasks';
 
   constructor(private http: HttpClient) {}
 

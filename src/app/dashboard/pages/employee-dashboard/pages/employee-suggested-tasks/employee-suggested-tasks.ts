@@ -33,7 +33,7 @@ export class EmployeeSuggestedTasks extends BaseComponent implements OnInit {
   isLoading = true;
 
   completedTasks = 0;
-  totalTasks = 7;
+  totalTasks = 0;
   @Output() actionClick = new EventEmitter<{
     action: string;
     row: SuggestedTask;
@@ -48,31 +48,39 @@ export class EmployeeSuggestedTasks extends BaseComponent implements OnInit {
     super();
   }
   suggested_tasks: SuggestedTask[] = [];
+
+  get completionPercentage(): number {
+    return this.totalTasks > 0 ? (this.completedTasks / this.totalTasks) * 100 : 0;
+  }
+
   ngOnInit() {
     this.getSuggestedTasks();
   }
-getSuggestedTasks() {
-  this.isLoading = true;
-  this.cdr.detectChanges();
 
-  this.suggestedTasksService
-    .getSuggestedTasks()
-    .pipe(takeUntil(this.destroy$))
-    .subscribe({
-      next: (res) => {
-        this.suggested_tasks = res.data;
-        this.isLoading = false;
+  getSuggestedTasks() {
+    this.isLoading = true;
+    this.cdr.detectChanges();
 
-        this.cdr.detectChanges();
-      },
-      error: (err) => {
-        console.error(err);
-        this.isLoading = false;
+    this.suggestedTasksService
+      .getSuggestedTasks()
+      .pipe(takeUntil(this.destroy$))
+      .subscribe({
+        next: (res) => {
+          this.suggested_tasks = res.data.tasks;
+          this.completedTasks = res.data.completed_tasks_count;
+          this.totalTasks = res.data.total_tasks_count;
+          this.isLoading = false;
 
-        this.cdr.detectChanges();
-      },
-    });
-}
+          this.cdr.detectChanges();
+        },
+        error: (err) => {
+          console.error(err);
+          this.isLoading = false;
+
+          this.cdr.detectChanges();
+        },
+      });
+  }
 
   getSuggestedTaskMenuItems(task: SuggestedTask): ContextMenuItem[] {
     return [

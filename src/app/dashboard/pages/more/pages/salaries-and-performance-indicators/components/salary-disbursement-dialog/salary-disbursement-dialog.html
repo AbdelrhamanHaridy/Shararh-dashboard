@@ -1,70 +1,53 @@
-<div class="relative w-full mx-auto bg-white rounded-2xl font-tajawal flex flex-col gap-5">
+<div class="flex flex-col gap-6 font-tajawal" dir="rtl">
 
-
-    <!-- Employee + net salary -->
-    <div class="flex flex-row items-center justify-between gap-4 border border-gray-100 rounded-xl p-4">
-
-        <div class="flex flex-row items-center gap-3">
-            <div class="relative shrink-0">
-                <img [src]="employee.avatarUrl" alt="{{ employee.name }}" class="w-14 h-14 rounded-full object-cover" />
-                <span *ngIf="employee.isVerified"
-                    class="absolute bottom-0 right-0 w-4 h-4 bg-[#16A34A] rounded-full border-2 border-white flex items-center justify-center">
-                    <i class="pi pi-check text-white text-[8px]"></i>
-                </span>
-            </div>
-            <div class="flex flex-col items-end gap-0.5">
-                <span class="text-[#0F172A] text-base font-bold">{{ employee.name }}</span>
-                <span class="text-[#94A3B8] text-xs">{{ employee.role }}</span>
-            </div>
-
+    <!-- Amount -->
+    <div class="flex flex-row items-center justify-between bg-[#F1F5F9] rounded-2xl px-5 py-6">
+        <div class="flex flex-col gap-1">
+            <span class="text-xs font-medium text-[#6B6B6B]">صافي الراتب المستحق</span>
+            <span class="text-sm font-bold text-[#0F172A]">{{ employeeName }}</span>
         </div>
-
-        <div class="flex flex-col gap-1 bg-[#F8FAFC] rounded-lg p-3">
-            <span class="text-[#94A3B8] text-xs">صافي الراتب المستحق</span>
-            <div class="flex flex-row items-center gap-1.5">
-                <span class="text-[#16A34A] text-xs font-medium">{{ currency }}</span>
-                <span class="text-[#0F172A] text-xl font-bold">{{ netSalary }}</span>
-            </div>
-        </div>
+        <p class="text-2xl font-bold text-[#115300]">
+            <span class="text-xs font-medium">EGP</span> {{ finalSalary | number:'1.0-2' }}
+        </p>
     </div>
 
     <!-- Payment method -->
     <div class="flex flex-col gap-3">
-        <span class="text-[#0F172A] text-sm font-medium">طريقة الصرف المفضلة</span>
-
-        <div class="grid grid-cols-3 gap-3">
-            <label *ngFor="let method of paymentMethods" (click)="selectPaymentMethod(method.id)"
-                class="flex flex-row items-center justify-between px-4 py-3 rounded-2xl border cursor-pointer transition-colors"
-                [ngClass]="selectedMethodId === method.id
-                    ? 'border-[#16A34A] bg-[#F0FDF4]'
-                    : 'border-gray-200 bg-white'">
-                <span class="text-sm"
-                    [ngClass]="selectedMethodId === method.id ? 'text-[#16A34A] font-medium' : 'text-[#334155]'">
-                    {{ method.label }}
-                </span>
-                <span class="w-4 h-4 rounded-full border-2 flex items-center justify-center shrink-0"
-                    [ngClass]="selectedMethodId === method.id ? 'border-[#16A34A]' : 'border-gray-300'">
-                    <span *ngIf="selectedMethodId === method.id" class="w-2 h-2 rounded-full bg-[#16A34A]"></span>
-                </span>
-            </label>
+        <span class="text-[#0F172A] text-sm font-bold">طريقة الصرف</span>
+        <div class="grid grid-cols-2 gap-3" role="radiogroup" aria-label="طريقة الصرف">
+            @for (option of paymentOptions; track option.value) {
+            <button type="button" role="radio" [attr.aria-checked]="selectedMethod() === option.value"
+                (click)="selectedMethod.set(option.value)"
+                class="py-3 rounded-xl text-sm font-medium border-2 transition-colors cursor-pointer"
+                [class]="selectedMethod() === option.value
+                    ? 'bg-[#10A9220D] border-[#0D7F1A4D] text-[#115300]'
+                    : 'bg-[#F8FAFC] border-transparent text-[#475569] hover:bg-[#F1F5F9]'">
+                {{ option.label }}
+            </button>
+            }
         </div>
     </div>
 
-    <hr class="border-gray-100" />
+    <!-- Notes -->
+    <div class="flex flex-col gap-2">
+        <label for="paymentNotes" class="text-[#0F172A] text-sm font-bold">ملاحظات (اختياري)</label>
+        <textarea id="paymentNotes" rows="3" [value]="notes()" (input)="notes.set($any($event.target).value)"
+            placeholder="مثال: تم الصرف نقدياً"
+            class="w-full rounded-xl border-2 border-[#F1F5F9] bg-[#F8FAFC] p-4 text-sm text-[#0F172A] resize-none outline-none"></textarea>
+    </div>
 
-    <!-- Footer -->
-    <div class="flex flex-row items-center justify-between gap-4">
-        <div class="flex flex-col items-end gap-1">
-            <span class="text-[#94A3B8] text-xs">إجمالي تكلفة العملية</span>
-            <div class="flex flex-row items-center gap-1.5">
-                <span class="text-[#16A34A] text-xs font-medium">{{ currency }}</span>
-                <span class="text-[#0F172A] text-lg font-bold">{{ totalCost }}</span>
-            </div>
-        </div>
+    <p class="text-[11px] font-medium text-[#43493E] bg-[#F3F6F1] rounded-xl px-4 py-3">
+        عند الصرف يُسجَّل المبلغ تلقائياً في حساب مديونية الموظف بوصف «راتب شهر {{ month }}».
+    </p>
 
-        <button type="button" (click)="onDisburseSalary()"
-            class="px-8 py-3 rounded-xl bg-[#16A34A] hover:bg-[#15803D] text-white text-sm font-medium transition-colors cursor-pointer">
-            صرف الراتب
+    <div class="flex flex-row gap-3">
+        <button type="button" (click)="submit()" [disabled]="isSubmitting()"
+            class="flex-1 py-3 rounded-xl bg-primary hover:bg-[#15803D] text-white text-sm font-bold transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed">
+            {{ isSubmitting() ? 'جاري الصرف...' : 'تأكيد صرف الراتب' }}
+        </button>
+        <button type="button" (click)="cancel()" [disabled]="isSubmitting()"
+            class="flex-1 py-3 rounded-xl bg-white border border-[#E2E8F0] text-[#475569] hover:bg-gray-50 text-sm font-medium transition-colors cursor-pointer disabled:opacity-50">
+            إلغاء
         </button>
     </div>
 </div>

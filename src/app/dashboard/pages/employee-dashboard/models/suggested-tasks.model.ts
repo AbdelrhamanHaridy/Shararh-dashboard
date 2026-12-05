@@ -6,37 +6,20 @@ export interface SuggestedTask {
   description_en: string | null;
   category: string;
   is_active: boolean;
+  is_completed: boolean;
   created_at: string;
   updated_at: string;
 }
 
-export interface SuggestedTasksPagination {
-  current_page: number;
-  last_page: number;
-  per_page: number;
-  total: number;
-  from: number | null;
-  to: number | null;
-  has_more_pages: boolean;
-  first_page_url: string;
-  last_page_url: string;
-  next_page_url: string | null;
-  prev_page_url: string | null;
-  path: string;
-  links: SuggestedTasksPaginationLink[];
-}
-
-export interface SuggestedTasksPaginationLink {
-  url: string | null;
-  label: string;
-  page: number | null;
-  active: boolean;
+export interface SuggestedTasksData {
+  tasks: SuggestedTask[];
+  total_tasks_count: number;
+  completed_tasks_count: number;
 }
 
 export interface SuggestedTasksResponse {
   success: boolean;
   status: number;
   message: string;
-  data: SuggestedTask[];
-  pagination: SuggestedTasksPagination;
+  data: SuggestedTasksData;
 }

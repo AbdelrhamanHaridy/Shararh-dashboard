@@ -1,45 +1,72 @@
-import { CommonModule } from '@angular/common';
-import { Component } from '@angular/core';
-interface PaymentMethod {
-  id: string;
+import { Component, DestroyRef, inject, signal } from '@angular/core';
+import { DecimalPipe } from '@angular/common';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { DynamicDialogConfig, DynamicDialogRef } from 'primeng/dynamicdialog';
+import { ToastService } from '../../../../../../shared/services/toast.service';
+import { SalariesService } from '../../services/salaries.service';
+import { PaymentMethod } from '../../models/salaries.model';
+
+interface PaymentOption {
+  value: PaymentMethod;
   label: string;
 }
+
 @Component({
   selector: 'app-salary-disbursement-dialog',
-  imports: [CommonModule],
+  imports: [DecimalPipe],
   templateUrl: './salary-disbursement-dialog.html',
-  styleUrl: './salary-disbursement-dialog.scss',
 })
 export class SalaryDisbursementDialog {
-  employee = {
-    name: 'محمد عبدالله العتيبي',
-    role: 'خدمة عملاء',
-    avatarUrl: 'assets/images/avatars/employee.jpg',
-    isVerified: true,
-  };
+  private readonly ref = inject(DynamicDialogRef);
+  private readonly config = inject(DynamicDialogConfig);
+  private readonly salariesService = inject(SalariesService);
+  private readonly toastService = inject(ToastService);
+  private readonly destroyRef = inject(DestroyRef);
 
-  currency = 'EGP';
-  netSalary = '14,500.00';
-  totalCost = '14,500.00';
+  private readonly salaryId: number = this.config.data?.salaryId;
+  readonly employeeName: string = this.config.data?.employeeName ?? '';
+  readonly finalSalary: number = this.config.data?.finalSalary ?? 0;
+  readonly month: number = this.config.data?.month ?? new Date().getMonth() + 1;
 
-  paymentMethods: PaymentMethod[] = [
-    { id: 'cash', label: 'نقدي' },
-    { id: 'ewallet', label: 'محفظه الكترونيه' },
-    { id: 'bank', label: 'تحويل بنكي' },
+  readonly paymentOptions: PaymentOption[] = [
+    { value: 'cash', label: 'نقداً' },
+    { value: 'wallet', label: 'محفظة إلكترونية' },
+    { value: 'bank', label: 'تحويل بنكي' },
+    { value: 'debt_account', label: 'حساب المديونية' },
   ];
 
-  selectedMethodId = 'cash';
+  selectedMethod = signal<PaymentMethod>('cash');
+  notes = signal('');
+  isSubmitting = signal(false);
 
-  selectPaymentMethod(id: string): void {
-    this.selectedMethodId = id;
+  submit(): void {
+    if (this.isSubmitting()) return;
+
+    this.isSubmitting.set(true);
+    this.salariesService
+      .pay(this.salaryId, {
+        payment_method: this.selectedMethod(),
+        notes: this.notes().trim() || undefined,
+      })
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: () => {
+          this.isSubmitting.set(false);
+          this.toastService.success('تم الصرف', `تم صرف راتب ${this.employeeName} بنجاح`);
+          this.ref.close({ success: true });
+        },
+        error: (err) => {
+          this.isSubmitting.set(false);
+          const fieldError = Object.values(err?.error?.errors ?? {})[0] as string[] | undefined;
+          this.toastService.error(
+            'فشل الصرف',
+            err?.error?.message || fieldError?.[0] || 'حدث خطأ، حاول مرة أخرى',
+          );
+        },
+      });
   }
 
-  onClose(): void {
-    // TODO: close dialog
-  }
-
-  onDisburseSalary(): void {
-    console.log('Disbursing salary via', this.selectedMethodId);
-    // TODO: call API to process the salary disbursement
+  cancel(): void {
+    this.ref.close();
   }
 }
