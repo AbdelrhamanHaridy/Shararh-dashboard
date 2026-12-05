@@ -27,11 +27,18 @@
     <div class="p-6 bg-white rounded-2xl shadow-md flex flex-col gap-5">
         <!-- Search Bar -->
         <div class="flex items-center gap-2 px-5 py-4 rounded-[15px] bg-[#F8FAFC] text-[#6B7280]" style="height: 52px;">
-            <img src="assets/icons/global/search.svg" alt="search" class="w-5 h-5" />
+            <img src="assets/icons/global/search.svg" alt="" class="w-5 h-5" />
             <input type="text" placeholder="بحث باسم الفرع أو الرقم ..." [ngModel]="searchTerm()"
-                (ngModelChange)="onSearchInput($event)"
+                (ngModelChange)="onSearchInput($event)" aria-label="بحث باسم الفرع أو الرقم"
+                autocomplete="off"
                 class="w-full bg-transparent border-none outline-none font-tajawal font-normal text-base leading-none tracking-normal text-right"
                 style="color: #6B7280;" />
+            @if (searchTerm()) {
+            <button type="button" (click)="clearSearch()" aria-label="مسح البحث"
+                class="shrink-0 p-1 text-[#6B7280] hover:text-[#191C18]" title="مسح البحث">
+                <i class="pi pi-times" aria-hidden="true"></i>
+            </button>
+            }
         </div>
 
         <!-- Buttons -->
@@ -66,23 +73,32 @@
                     <span>مرفوض</span>
                 </button>
             </div>
-            <button type="button" (click)="openFilterDialog()"
-                class="inline-flex items-center gap-2 rounded-2xl bg-white cursor-pointer px-7 py-2 text-sm font-medium text-text-primary border border-[#E2E8F0] transition-colors hover:bg-primary-op-10">
-                <img src="assets/icons/global/search.svg" alt="filter" class="w-4 h-4" />
-                <span>ترشيح</span>
-            </button>
+            <div class="flex items-center gap-3">
+                @if (hasActiveFilters) {
+                <button type="button" (click)="clearFilters()"
+                    class="inline-flex items-center gap-2 rounded-2xl bg-white cursor-pointer px-5 py-2 text-sm font-medium text-text-primary border border-[#E2E8F0] transition-colors hover:bg-primary-op-10">
+                    <i class="pi pi-filter-slash" aria-hidden="true"></i>
+                    <span>مسح المرشحات</span>
+                </button>
+                }
+                <button type="button" (click)="openFilterDialog()"
+                    class="inline-flex items-center gap-2 rounded-2xl bg-white cursor-pointer px-7 py-2 text-sm font-medium text-text-primary border border-[#E2E8F0] transition-colors hover:bg-primary-op-10">
+                    <img src="assets/icons/global/search.svg" alt="" class="w-4 h-4" />
+                    <span>ترشيح</span>
+                </button>
+            </div>
         </div>
     </div>
 </section>
 
 <!-- Filter Dialog -->
-<p-dialog [visible]="showFilterDialog()" (onHide)="showFilterDialog.set(false)" header="المرشحات" [modal]="true"
+<p-dialog [visible]="showFilterDialog()" (onHide)="cancelFilterDialog()" header="المرشحات" [modal]="true"
     [style]="{ width: '500px' }" [baseZIndex]="10000" dir="rtl">
     <div class="flex flex-col gap-4">
         <!-- Payment Method -->
         <div class="flex flex-col gap-2">
             <label for="paymentMethod" class="text-sm font-medium text-text-primary">وسيلة الدفع</label>
-            <p-select id="paymentMethod" [(ngModel)]="paymentMethodId" [options]="paymentMethods()" optionLabel="label"
+            <p-select id="paymentMethod" [(ngModel)]="draftPaymentMethodId" [options]="paymentMethods()" optionLabel="label"
                 optionValue="value" placeholder="اختر وسيلة دفع" [showClear]="true" appendTo="body">
             </p-select>
         </div>
@@ -90,19 +106,21 @@
         <!-- Plan -->
         <div class="flex flex-col gap-2">
             <label for="plan" class="text-sm font-medium text-text-primary">الخطة</label>
-            <p-select id="plan" [(ngModel)]="planId" [options]="plans()" optionLabel="label" optionValue="value"
+            <p-select id="plan" [(ngModel)]="draftPlanId" [options]="plans()" optionLabel="label" optionValue="value"
                 placeholder="اختر الخطة" [showClear]="true" appendTo="body">
             </p-select>
         </div>
 
         <!-- Buttons -->
         <div class="flex gap-3 pt-4">
-            <p-button label="تطبيق" (click)="applyFilters()" styleClass="flex-1"></p-button>
-            <p-button label="الغاء" severity="secondary" (click)="clearFilters()" styleClass="flex-1"></p-button>
+            <p-button label="تطبيق" (click)="applyDialogFilters()" styleClass="flex-1"></p-button>
+            <p-button label="إلغاء" severity="secondary" (click)="cancelFilterDialog()" styleClass="flex-1"></p-button>
         </div>
     </div>
 </p-dialog>
 
 <section class="p-6">
-    <app-shared-table [tableData]="revenueRecords" [columns]="columns" [totalRecords]="totalRecords"></app-shared-table>
+    <app-shared-table [tableData]="revenueRecords" [columns]="columns" [totalRecords]="totalRecords"
+        [currentPage]="currentPage" [rowsPerPage]="perPage" [isLoading]="isLoading"
+        (pageChange)="onPageChange($event)"></app-shared-table>
 </section>

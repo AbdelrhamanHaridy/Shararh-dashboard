@@ -1,8 +1,10 @@
-import { ChangeDetectorRef, Component, OnInit, inject, signal } from '@angular/core';
+import { ChangeDetectorRef, Component, DestroyRef, OnInit, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { DialogModule } from 'primeng/dialog';
 import { ButtonModule } from 'primeng/button';
+import { Subject, debounceTime, distinctUntilChanged, map } from 'rxjs';
 import { SharedKpiCard } from '../../../../shared/components/shared-kpi-card/shared-kpi-card';
 import { SharedTableComponent } from '../../../../shared/components/shared-table/shared-table.component';
 import { PageHeaderComponent } from '../../../../shared/components/page-header/page-header.component';
@@ -42,6 +44,7 @@ export class RevenueHistory implements OnInit {
   private planService = inject(PricingAndPlansService);
   private paymentMethodService = inject(PaymentMethodsService);
   private cdr = inject(ChangeDetectorRef);
+  private destroyRef = inject(DestroyRef);
 
   home: MenuItem = { label: 'لوحة التحكم', routerLink: '/home' };
 
@@ -66,8 +69,12 @@ export class RevenueHistory implements OnInit {
 
   revenueRecords: RevenueTableRow[] = [];
   totalRecords = 0;
-  isLoading = false;
+  isLoading = true;
   currentPage = 1;
+  readonly perPage = 10;
+  private activeFilters: RevenueFilters = {};
+  private dashboardRequestId = 0;
+  private revenueRequestId = 0;
 
   // Dashboard statistics
   statistics = signal<RevenueStatistics>({
@@ -83,8 +90,11 @@ export class RevenueHistory implements OnInit {
   dateTo = signal<Date | null>(null);
   paymentMethodId = signal<number | null>(null);
   planId = signal<number | null>(null);
+  draftPaymentMethodId = signal<number | null>(null);
+  draftPlanId = signal<number | null>(null);
   selectedStatus = signal<string | null>(null);
   searchTerm = signal<string>('');
+  private readonly searchInput$ = new Subject<string>();
 
   // Filter options (signals)
   paymentMethods = signal<Array<{ label: string; value: number }>>([]);
@@ -96,7 +106,24 @@ export class RevenueHistory implements OnInit {
     { label: 'مرفوض', value: 'rejected' },
   ];
 
+  get hasActiveFilters(): boolean {
+    return Object.keys(this.activeFilters).length > 0;
+  }
+
   ngOnInit(): void {
+    this.searchInput$
+      .pipe(
+        map((term) => term.trim()),
+        debounceTime(350),
+        distinctUntilChanged(),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe((term) => {
+        if (term !== (this.activeFilters.search ?? '')) {
+          this.applyFilters();
+        }
+      });
+
     this.loadFilterOptions();
     this.loadDashboard();
     this.loadRevenues();
@@ -133,12 +160,15 @@ export class RevenueHistory implements OnInit {
   }
 
   private loadDashboard(filters: RevenueFilters = {}): void {
+    const requestId = ++this.dashboardRequestId;
     this.revenueService.getDashboard(filters).subscribe({
       next: (res) => {
+        if (requestId !== this.dashboardRequestId) return;
         this.statistics.set(res.data.statistics);
         this.cdr.detectChanges();
       },
       error: (err) => {
+        if (requestId !== this.dashboardRequestId) return;
         console.error('Failed to load dashboard statistics', err);
         this.cdr.detectChanges();
       },
@@ -146,7 +176,21 @@ export class RevenueHistory implements OnInit {
   }
 
   openFilterDialog(): void {
+    this.draftPaymentMethodId.set(this.paymentMethodId());
+    this.draftPlanId.set(this.planId());
     this.showFilterDialog.set(true);
+  }
+
+  cancelFilterDialog(): void {
+    this.draftPaymentMethodId.set(this.paymentMethodId());
+    this.draftPlanId.set(this.planId());
+    this.showFilterDialog.set(false);
+  }
+
+  applyDialogFilters(): void {
+    this.paymentMethodId.set(this.draftPaymentMethodId());
+    this.planId.set(this.draftPlanId());
+    this.applyFilters();
   }
 
   applyFilters(): void {
@@ -173,6 +217,7 @@ export class RevenueHistory implements OnInit {
 
     this.showFilterDialog.set(false);
     this.currentPage = 1;
+    this.activeFilters = filters;
     this.loadDashboard(filters);
     this.loadRevenues(filters);
   }
@@ -182,10 +227,14 @@ export class RevenueHistory implements OnInit {
     this.dateTo.set(null);
     this.paymentMethodId.set(null);
     this.planId.set(null);
+    this.draftPaymentMethodId.set(null);
+    this.draftPlanId.set(null);
     this.selectedStatus.set(null);
     this.searchTerm.set('');
+    this.searchInput$.next('');
     this.showFilterDialog.set(false);
     this.currentPage = 1;
+    this.activeFilters = {};
     this.loadDashboard();
     this.loadRevenues();
   }
@@ -214,8 +263,11 @@ export class RevenueHistory implements OnInit {
 
   onSearchInput(value: string): void {
     this.searchTerm.set(value);
-    this.currentPage = 1;
-    this.applyFilters();
+    this.searchInput$.next(value);
+  }
+
+  clearSearch(): void {
+    this.onSearchInput('');
   }
 
   private formatDate(date: Date): string {
@@ -227,22 +279,35 @@ export class RevenueHistory implements OnInit {
 
   // ...
 
+  onPageChange(page: number): void {
+    if (!Number.isInteger(page) || page < 1 || page === this.currentPage) return;
+
+    this.currentPage = page;
+    this.loadRevenues(this.activeFilters);
+  }
+
   loadRevenues(filters: RevenueFilters = {}): void {
+    const requestId = ++this.revenueRequestId;
     this.isLoading = true;
 
-    this.revenueService.getRevenues({ page: this.currentPage, ...filters }).subscribe({
-      next: (res) => {
-        this.revenueRecords = res.data.map((item) => this.mapToTableRow(item));
-        this.totalRecords = res.pagination.total;
-        this.isLoading = false;
-        this.cdr.detectChanges(); // forces sync CD, avoids the mismatch on next pass
-      },
-      error: (err) => {
-        console.error('Failed to load revenue history', err);
-        this.isLoading = false;
-        this.cdr.detectChanges();
-      },
-    });
+    this.revenueService
+      .getRevenues({ ...filters, page: this.currentPage, per_page: this.perPage })
+      .subscribe({
+        next: (res) => {
+          if (requestId !== this.revenueRequestId) return;
+          this.revenueRecords = res.data.map((item) => this.mapToTableRow(item));
+          this.totalRecords = res.pagination.total;
+          this.currentPage = res.pagination.current_page;
+          this.isLoading = false;
+          this.cdr.detectChanges();
+        },
+        error: (err) => {
+          if (requestId !== this.revenueRequestId) return;
+          console.error('Failed to load revenue history', err);
+          this.isLoading = false;
+          this.cdr.detectChanges();
+        },
+      });
   }
 
   onRowClick(row: RevenueTableRow): void {
