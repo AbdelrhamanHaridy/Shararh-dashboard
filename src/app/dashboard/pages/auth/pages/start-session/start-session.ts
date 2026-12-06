@@ -8,7 +8,6 @@ import { SessionService } from '../../services/session.service';
 
 @Component({
   selector: 'app-start-session',
-  standalone: true,
   imports: [CommonModule, ReactiveFormsModule, SharedTextInputComponent],
   templateUrl: './start-session.html',
 })
@@ -74,7 +73,7 @@ export class StartSession {
   }
 
   onForgotCode(): void {
-    this.router.navigate(['/forgot-code']);
+    this.router.navigate(['/auth/session-password-reset']);
   }
 
   logout(): void {

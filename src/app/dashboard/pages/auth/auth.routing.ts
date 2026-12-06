@@ -41,6 +41,14 @@ export const authRoutes: Routes = [
           import('./pages/start-session/start-session').then((m) => m.StartSession),
         canActivate: [employeeSessionGuard],
       },
+      {
+        path: 'session-password-reset',
+        loadComponent: () =>
+          import('./pages/session-password-reset/session-password-reset').then(
+            (m) => m.SessionPasswordReset,
+          ),
+        canActivate: [employeeSessionGuard],
+      },
     ],
   },
   //   {
