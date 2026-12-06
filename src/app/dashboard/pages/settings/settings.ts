@@ -8,6 +8,7 @@ import { PageHeaderComponent } from '../../shared/components/page-header/page-he
 import { SharedSelectComponent } from '../../shared/components/shared-select/shared-select.component';
 import { SharedTextInputComponent } from '../../shared/components/shared-text-input/shared-text-input.component';
 import { ToastService } from '../../shared/services/toast.service';
+import { AuthService } from '../auth/services/auth.service';
 import { ProfileService } from './services/profile.service';
 import { UpdateProfilePayload, UserProfile } from './models/profile.model';
 
@@ -64,6 +65,7 @@ const GOVERNORATES = [
 })
 export class Settings implements OnInit {
   private readonly fb = inject(FormBuilder);
+  private readonly authService = inject(AuthService);
   private readonly profileService = inject(ProfileService);
   private readonly toastService = inject(ToastService);
   private readonly destroyRef = inject(DestroyRef);
@@ -131,6 +133,7 @@ export class Settings implements OnInit {
 
   private applyProfile(user: UserProfile): void {
     this.profile.set(user);
+    this.authService.updateCurrentUser(user);
 
     // A saved governorate that is not in the list would show a blank select, so add it
     if (user.governorate && !this.governorateOptions.some((o) => o.value === user.governorate)) {

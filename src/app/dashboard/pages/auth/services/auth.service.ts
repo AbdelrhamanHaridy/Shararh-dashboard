@@ -11,7 +11,7 @@ export interface User {
   full_name: string;
   email: string;
   organization_code: string | null;
-  phone: string;
+  phone: string | null;
   account_status: string;
   role?: string;
   role_label?: string;
@@ -164,6 +164,11 @@ export class AuthService {
    */
   getCurrentUser(): User | null {
     return this.currentUserSubject.value;
+  }
+
+  updateCurrentUser(user: User): void {
+    localStorage.setItem('user_data', JSON.stringify(user));
+    this.currentUserSubject.next(user);
   }
 
   /**

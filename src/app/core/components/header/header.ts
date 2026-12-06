@@ -9,6 +9,7 @@ import {
   inject,
   signal,
 } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -65,7 +66,9 @@ export class Header implements OnInit, OnDestroy {
   private readonly searchTerm$ = new Subject<string>();
   private readonly destroy$ = new Subject<void>();
 
-  user = computed(() => this.authService.getCurrentUser());
+  user = toSignal(this.authService.currentUser$, {
+    initialValue: this.authService.getCurrentUser(),
+  });
 
   avatarSrc = computed(() => {
     const u = this.user();

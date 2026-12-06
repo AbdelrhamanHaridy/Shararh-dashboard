@@ -1,4 +1,5 @@
 import { Component, signal, computed, inject } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { RouterOutlet, Router, NavigationEnd } from '@angular/router';
 import { Sidebar } from './core/components/sidebar/sidebar';
 import { Header } from './core/components/header/header';
@@ -21,7 +22,9 @@ export class App {
   protected isMobileSidebarOpen = signal(false);
   private readonly authService = inject(AuthService);
   openMenu = signal(false);
-  user = computed(() => this.authService.getCurrentUser());
+  user = toSignal(this.authService.currentUser$, {
+    initialValue: this.authService.getCurrentUser(),
+  });
   avatarSrc = computed(() => {
     const u = this.user();
     return u?.avatar_url || 'assets/testing/avatar.png';
