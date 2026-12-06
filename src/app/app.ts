@@ -8,10 +8,18 @@ import { ToastModule } from 'primeng/toast';
 import { MessageService } from 'primeng/api';
 import { ContextMenuComponent } from './dashboard/shared/components/context-menu/context-menu.component';
 import { AuthService } from './dashboard/pages/auth/services/auth.service';
+import { SessionTerminationDialog } from './core/components/session-termination-dialog/session-termination-dialog';
 
 @Component({
   selector: 'app-root',
-  imports: [RouterOutlet, Sidebar, Header, ToastModule, ContextMenuComponent],
+  imports: [
+    RouterOutlet,
+    Sidebar,
+    Header,
+    ToastModule,
+    ContextMenuComponent,
+    SessionTerminationDialog,
+  ],
   templateUrl: './app.html',
   styleUrl: './app.scss',
 })

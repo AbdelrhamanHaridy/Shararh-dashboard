@@ -1,0 +1,25 @@
+<p-dialog
+  dir="rtl"
+  [visible]="notification() !== null"
+  [header]="notification()?.title ?? ''"
+  [modal]="true"
+  [closable]="false"
+  [closeOnEscape]="false"
+  [dismissableMask]="false"
+  [draggable]="false"
+  [resizable]="false"
+  [style]="{ width: 'min(28rem, calc(100vw - 2rem))' }"
+>
+  @if (notification(); as message) {
+    <div dir="rtl" class="flex flex-col gap-5 text-right">
+      <p class="m-0 text-base leading-7 text-[#334155]">{{ message.body }}</p>
+      <button
+        type="button"
+        (click)="returnToStart()"
+        class="w-full rounded-lg bg-primary px-4 py-3 text-sm font-bold text-white transition-colors hover:bg-green-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-green-700"
+      >
+        العودة لصفحة البدء
+      </button>
+    </div>
+  }
+</p-dialog>

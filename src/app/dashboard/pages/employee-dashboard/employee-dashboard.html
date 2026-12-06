@@ -8,6 +8,13 @@
 
 <ng-container *ngIf="!isLoading() && !errorMessage()">
 
+    <!-- <div class="px-6 pt-6 flex justify-end">
+        <button type="button" (click)="showSessionEndTestDialog()"
+            class="rounded-lg border border-amber-300 bg-amber-50 px-4 py-2 text-sm font-medium text-amber-800 transition-colors hover:bg-amber-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-700">
+            اختبار نافذة إنهاء الجلسة
+        </button>
+    </div> -->
+
     <section class="p-6 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-2.5">
 
         <app-shared-kpi-card [title]="'عملاء تحت التنفيذ'" [number]="summary()?.clients_in_progress || 0"

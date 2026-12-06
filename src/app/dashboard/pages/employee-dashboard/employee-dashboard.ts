@@ -1,4 +1,4 @@
-import { Component, computed, OnInit, signal } from '@angular/core';
+import { Component, computed, inject, OnInit, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { SharedKpiCard } from '../../shared/components/shared-kpi-card/shared-kpi-card';
 import { ChildTableComponent } from '../../shared/components/child-table/child-table.component';
@@ -7,6 +7,7 @@ import { takeUntil } from 'rxjs';
 import { EmployeeDashboardData } from './models/employee-dashboard.model';
 import { EmployeeDashboardService } from './services/employee-dashboard.service';
 import { BaseComponent } from '../../shared/services/base.component';
+import { SessionTerminationService } from '../../../core/services/session-termination.service';
 
 @Component({
   selector: 'app-employee-dashboard',
@@ -15,6 +16,8 @@ import { BaseComponent } from '../../shared/services/base.component';
   styleUrl: './employee-dashboard.scss',
 })
 export class EmployeeDashboard extends BaseComponent implements OnInit {
+  private readonly sessionTerminationService = inject(SessionTerminationService);
+
   dashboardData = signal<EmployeeDashboardData | null>(null);
   isLoading = signal(false);
   errorMessage = signal('');
@@ -103,6 +106,16 @@ export class EmployeeDashboard extends BaseComponent implements OnInit {
     if (!url) return;
     navigator.clipboard?.writeText(url).catch((err) => {
       console.error('Failed to copy referral link:', err);
+    });
+  }
+
+  showSessionEndTestDialog(): void {
+    this.sessionTerminationService.receiveRealtimeMessage({
+      title: 'تنبيه الجلسة',
+      body: 'تم إنهاء الجلسة الحالية بواسطة الإدارة.',
+      type: 'SESSION_ENDED_BY_ADMIN',
+      session_id: 123,
+      priority: 'high',
     });
   }
 }
