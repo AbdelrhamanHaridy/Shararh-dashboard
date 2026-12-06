@@ -2,75 +2,105 @@
     <section class="">
         <app-page-header title="الإعدادات" [home]="home" [breadcrumbItems]="breadcrumbItems"></app-page-header>
     </section>
+
     <div class="flex flex-col gap-1">
         <h2 class="text-[#1E293B] text-2xl font-medium">بيانات الملف الشخصي</h2>
     </div>
+
+    @if (isLoading()) {
+    <p class="py-16 text-center text-sm text-text-secondary" role="status">جاري تحميل بيانات الملف الشخصي...</p>
+    } @else if (loadError()) {
+    <div class="flex flex-col items-center gap-3 py-16">
+        <p class="text-sm text-red-600" role="alert">تعذر تحميل بيانات الملف الشخصي</p>
+        <button type="button" (click)="loadProfile()"
+            class="text-sm text-primary font-medium hover:underline cursor-pointer">
+            إعادة المحاولة
+        </button>
+    </div>
+    } @else {
     <section class="p-2.5 bg-white rounded-3xl">
-        <!-- Static permission item 1 -->
         <div class="p-4 bg-white rounded-2xl border border-[#F8FAFC] flex flex-row justify-between items-center mb-3">
             <div class="flex flex-row items-center gap-4">
-                <div class="rounded-full w-[88px] h-[88px] overflow-hidden">
-                    <img class="w-full" src="assets/testing/avatar-2.jpg" alt="Notifications">
+                <div class="rounded-full w-[88px] h-[88px] overflow-hidden shrink-0">
+                    <img class="w-full h-full object-cover"
+                        [src]="avatarPreview() || profile()?.avatar_url || defaultAvatar"
+                        [alt]="profile()?.full_name" />
                 </div>
                 <div class="flex flex-col gap-2.5">
-                    <p class="text-black text-xl font-medium">اشرف عبد الله</p>
+                    <div class="flex flex-col gap-0.5">
+                        <p class="text-black text-xl font-medium">{{ profile()?.full_name }}</p>
+                        <p class="text-[#64748B] text-sm font-medium">{{ profile()?.role_label }}</p>
+                    </div>
                     <div class="flex flex-row items-center gap-2.5">
-                        <button type="button"
-                            class=" px-9 py-2.5 text-base font-medium bg-primary text-white rounded-xl cursor-pointer w-fit">تغيير
-                            الصوره</button>
-                        <button type="button"
-                            class=" px-9 py-2.5 text-base font-medium text-[#D22F27] rounded-xl cursor-pointer w-fit flex flex-row items-center gap-2.5">
-                            <img class="w-6" src="assets/icons/global/red_delete.svg" alt="Delete">
+                        <input #avatarInput type="file"
+                            accept=".jpeg,.jpg,.png,.gif,.webp,image/jpeg,image/png,image/gif,image/webp" class="hidden"
+                            (change)="onAvatarSelected($event)" />
+                        <button type="button" (click)="avatarInput.click()"
+                            class="px-9 py-2.5 text-base font-medium bg-primary text-white rounded-xl cursor-pointer w-fit">
+                            تغيير الصوره
+                        </button>
+                        <!-- No delete-account endpoint exists yet, so this stays disabled -->
+                        <button type="button" disabled title="غير متاح حالياً"
+                            class="px-9 py-2.5 text-base font-medium text-[#D22F27] rounded-xl w-fit flex flex-row items-center gap-2.5 opacity-50 cursor-not-allowed">
+                            <img class="w-6" src="assets/icons/global/red_delete.svg" alt="">
                             حذف الحساب
                         </button>
                     </div>
-
                 </div>
             </div>
         </div>
-
     </section>
+
     <section class="">
         <form [formGroup]="userForm" (ngSubmit)="onSubmit()" class="flex flex-col gap-8">
             <div class="grid grid-cols-2 gap-6 p-5 bg-white rounded-3xl">
                 <h2 class="text-[#1E293B] text-base font-medium col-span-2">المعلومات الشخصيه والعمل</h2>
 
-                <app-shared-text-input formControlName="fullName" label="ادخل الاسم بالكامل"
-                    placeholder="الاسم الاول بالكامل" inputId="fullName" primeNgIcon="pi pi-user"
-                    [isRequired]="true"></app-shared-text-input>
+                <app-shared-text-input formControlName="firstName" label="الاسم الأول" placeholder="ادخل الاسم الأول"
+                    inputId="firstName" primeNgIcon="pi pi-user" [isRequired]="true"></app-shared-text-input>
+                <app-shared-text-input formControlName="lastName" label="الاسم الأخير" placeholder="ادخل الاسم الأخير"
+                    inputId="lastName" primeNgIcon="pi pi-user" [isRequired]="true"></app-shared-text-input>
                 <app-shared-text-input formControlName="email" label="البريد الالكتروني"
-                    placeholder="ادخل البريد الالكتروني" inputId="email" primeNgIcon="pi pi-user"
+                    placeholder="ادخل البريد الالكتروني" inputId="email" primeNgIcon="pi pi-envelope"
                     [isRequired]="true"></app-shared-text-input>
                 <app-shared-text-input formControlName="phone" label="رقم الهاتف" placeholder="ادخل رقم الهاتف"
-                    inputId="phone" primeNgIcon="pi pi-user" [isRequired]="true"></app-shared-text-input>
+                    inputId="phone" primeNgIcon="pi pi-phone" [isRequired]="true"></app-shared-text-input>
                 <app-shared-text-input formControlName="branch" label="الفرع" placeholder="ادخل الفرع" inputId="branch"
-                    primeNgIcon="pi pi-user" [isRequired]="true"></app-shared-text-input>
+                    primeNgIcon="pi pi-building"></app-shared-text-input>
 
-                <app-shared-select formControlName="role" label="الدور الوظيفي" placeholder="اختر الدور الوظيفي"
+                <!-- Read-only: the role cannot be changed from the profile -->
+                <app-shared-select formControlName="role" label="الدور الوظيفي" placeholder="الدور الوظيفي"
                     inputId="role" [options]="roleOptions" optionLabel="label" optionValue="value"
-                    primeNgIcon="pi pi-envelope" [isRequired]="true"></app-shared-select>
+                    primeNgIcon="pi pi-id-card"></app-shared-select>
             </div>
+
             <div class="p-2.5 bg-white rounded-3xl">
                 <h2 class="text-[#1E293B] text-base font-medium mb-4 px-6 py-1.5">الموقع والعنوان</h2>
 
                 <div class="grid grid-cols-2 gap-6 p-5 bg-white rounded-3xl">
                     <app-shared-select formControlName="governorate" label="المحافظه" placeholder="اختر المحافظه"
-                        inputId="governorate" [options]="roleOptions" optionLabel="label" optionValue="value"
-                        primeNgIcon="pi pi-envelope" [isRequired]="true"></app-shared-select>
-                    <app-shared-text-input formControlName="city" label="المدينه / المركز" placeholder="ادخل المدينه / المركز"
-                        inputId="city" primeNgIcon="pi pi-user" [isRequired]="true"></app-shared-text-input>
-                    <app-shared-text-input formControlName="postalCode" label="الرمز البريدي" placeholder="ادخل الرمز البريدي"
-                        inputId="postalCode" primeNgIcon="pi pi-user" [isRequired]="true"></app-shared-text-input>
+                        inputId="governorate" [options]="governorateOptions" optionLabel="label" optionValue="value"
+                        primeNgIcon="pi pi-map"></app-shared-select>
+                    <app-shared-text-input formControlName="city" label="المدينه / المركز"
+                        placeholder="ادخل المدينه / المركز" inputId="city"
+                        primeNgIcon="pi pi-map-marker"></app-shared-text-input>
+                    <app-shared-text-input formControlName="postalCode" label="الرمز البريدي"
+                        placeholder="ادخل الرمز البريدي" inputId="postalCode"
+                        primeNgIcon="pi pi-hashtag"></app-shared-text-input>
                 </div>
             </div>
 
-
             <div class="flex flex-row gap-8 justify-end">
-                <button type="button"
-                    class=" px-18 py-3 bg-[#CBD4E2] text-black rounded-xl cursor-pointer w-fit">إلغاء</button>
-                <button type="submit" [disabled]="userForm.invalid"
-                    class=" px-18 py-3 bg-primary text-white rounded-xl cursor-pointer w-fit">حفظ التعديلات</button>
+                <button type="button" (click)="onCancel()" [disabled]="!hasChanges || isSaving()"
+                    class="px-18 py-3 bg-[#CBD4E2] text-black rounded-xl cursor-pointer w-fit disabled:opacity-50 disabled:cursor-not-allowed">
+                    إلغاء
+                </button>
+                <button type="submit" [disabled]="userForm.invalid || !hasChanges || isSaving()"
+                    class="px-18 py-3 bg-primary text-white rounded-xl cursor-pointer w-fit disabled:opacity-50 disabled:cursor-not-allowed">
+                    {{ isSaving() ? 'جاري الحفظ...' : 'حفظ التعديلات' }}
+                </button>
             </div>
         </form>
     </section>
+    }
 </main>
