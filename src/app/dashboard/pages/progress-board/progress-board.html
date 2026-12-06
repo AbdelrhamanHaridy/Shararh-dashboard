@@ -22,54 +22,7 @@
         </p>
     </div>
 
-    @if (isEmployeeBoard && currentPerformance(); as performance) {
-    <section class="max-w-4xl mx-auto mb-8 bg-white rounded-2xl shadow-md p-5 sm:p-6"
-        aria-labelledby="personal-progress-title">
-        <div class="grid grid-cols-1 md:grid-cols-[minmax(0,1fr)_auto] items-center gap-6">
-            <div>
-                <div class="flex items-center gap-4">
-                    <img [src]="performance.avatar || 'assets/testing/avatar.png'" [alt]="performance.user_name"
-                        class="w-16 h-16 rounded-full object-cover" />
-                    <div>
-                        <h2 id="personal-progress-title" class="text-[#0F172A] text-lg font-bold font-tajawal">
-                            أداؤك في {{ periodLabel() }}
-                        </h2>
-                        <p class="text-sm text-text-secondary">{{ performance.progress_label }}</p>
-                    </div>
-                </div>
-                <div class="grid grid-cols-3 gap-2 sm:gap-3 mt-5">
-                    <div class="rounded-xl bg-[#F8FAFC] p-3 text-center">
-                        <p class="text-xs text-text-secondary">ترتيبك</p>
-                        <p class="text-xl font-bold text-primary">#{{ performance.rank }}</p>
-                    </div>
-                    <div class="rounded-xl bg-[#F8FAFC] p-3 text-center">
-                        <p class="text-xs text-text-secondary">نقاطك</p>
-                        <p class="text-xl font-bold text-[#10A922]">{{ performance.total_points }}</p>
-                    </div>
-                    <div class="rounded-xl bg-[#F8FAFC] p-3 text-center">
-                        <p class="text-xs text-text-secondary">النمو</p>
-                        <p class="text-xl font-bold"
-                            [class.text-red-600]="performance.growth_rate_value < 0"
-                            [class.text-[#10A922]]="performance.growth_rate_value >= 0">
-                            {{ performance.growth_rate }}
-                        </p>
-                    </div>
-                </div>
-            </div>
-            <div class="min-w-0">
-                <h3 class="text-sm font-bold text-[#0F172A] text-center">المهام المقترحه</h3>
-                <app-donut-chart [chartData]="taskCompletionChartData()"
-                    [chartTitle]="'إنجاز المهام'" [centerValue]="performance.task_completion_rate_formatted"
-                    [centerLabel]="'إنجاز المهام'" [padAngle]="2" [size]="144" [strokeWidth]="16"
-                    [showLegend]="false">
-                </app-donut-chart>
-                <p class="text-xs text-text-secondary text-center">
-                    {{ performance.completed_tasks_count }} / {{ performance.total_tasks_count }} مهمة
-                </p>
-            </div>
-        </div>
-    </section>
-    }
+
 
     <!-- Top 3 Podium -->
     @if (hasPodium()) {
@@ -80,7 +33,7 @@
         <div class="order-2 sm:order-1 flex flex-col items-center gap-4 w-full">
             <div class="relative">
                 <div class="w-24 h-24 sm:w-28 sm:h-28 rounded-full overflow-hidden border-4 border-[#E2E8F0] shadow-lg">
-                    <img [src]="second.avatar || 'assets/testing/avatar.png'" [alt]="second.name"
+                    <img [src]="avatarSource(second.avatar)" [alt]="second.name" (error)="onAvatarError($event)"
                         class="w-full h-full object-cover" />
                 </div>
                 <div
@@ -106,7 +59,7 @@
             <div class="relative">
                 <img src="assets/icons/global/star.svg" alt="" class="absolute -top-9 left-1/2 -translate-x-1/2">
                 <div class="w-28 h-28 sm:w-32 sm:h-32 rounded-full overflow-hidden border-4 border-[#FACC15] shadow-xl">
-                    <img [src]="first.avatar || 'assets/testing/avatar.png'" [alt]="first.name"
+                    <img [src]="avatarSource(first.avatar)" [alt]="first.name" (error)="onAvatarError($event)"
                         class="w-full h-full object-cover" />
                 </div>
                 <div
@@ -135,7 +88,7 @@
         <div class="order-3 sm:order-3 flex flex-col items-center gap-4 w-full">
             <div class="relative">
                 <div class="w-24 h-24 sm:w-28 sm:h-28 rounded-full overflow-hidden border-4 border-[#FED7AA] shadow-lg">
-                    <img [src]="third.avatar || 'assets/testing/avatar.png'" [alt]="third.name"
+                    <img [src]="avatarSource(third.avatar)" [alt]="third.name" (error)="onAvatarError($event)"
                         class="w-full h-full object-cover" />
                 </div>
                 <div
@@ -171,7 +124,7 @@
                 <!-- Avatar and Info -->
                 <div class="flex items-center gap-3">
                     <div class="w-16 h-16 sm:w-20 sm:h-20 rounded-full overflow-hidden border-2 border-[#E2E8F0]">
-                        <img [src]="employee.avatar || 'assets/testing/avatar.png'" [alt]="employee.name"
+                        <img [src]="avatarSource(employee.avatar)" [alt]="employee.name" (error)="onAvatarError($event)"
                             class="w-full h-full object-cover" />
                     </div>
                     <div class="flex-1">
@@ -206,3 +159,51 @@
     }
 </section>
 }
+
+    @if (isEmployeeBoard && currentPerformance(); as performance) {
+    <section class="max-w-4xl mx-auto mb-8 bg-white rounded-2xl shadow-md px-12 py-8"
+        aria-labelledby="personal-progress-title">
+        <div class="grid grid-cols-1 md:grid-cols-[minmax(0,1fr)_auto] items-start gap-6">
+            <div>
+                <div class="flex items-center gap-4">
+                    <img [src]="avatarSource(performance.avatar)" [alt]="performance.user_name"
+                        (error)="onAvatarError($event)" class="w-16 h-16 rounded-full object-cover" />
+                    <div>
+                        <h2 id="personal-progress-title" class="text-[#0F172A] text-lg font-bold font-tajawal">
+                            أداؤك في {{ periodLabel() }}
+                        </h2>
+                        <!-- <p class="text-sm text-text-secondary">{{ performance.progress_label }}</p> -->
+                        <p class="text-sm text-text-secondary">نظرة عامة على معدلات الإنتاجية والنمو</p>
+                    </div>
+                </div>
+                <div class="grid grid-cols-3 gap-2 sm:gap-3 mt-6 md:w-[80%]">
+                    <div class="rounded-xl  p-3 text-center">
+                        <p class="text-xs text-[#9CA3AF]">ترتيبك</p>
+                        <p class="text-3xl font-medium text-black">#{{ performance.rank }}</p>
+                    </div>
+                    <div class="rounded-xl  p-3 text-center">
+                        <p class="text-xs text-[#9CA3AF]">نقاطك</p>
+                        <p class="text-3xl font-medium text-[#10A922]">{{ performance.total_points }}</p>
+                    </div>
+                    <div class="rounded-xl  p-3 text-center">
+                        <p class="text-xs text-[#9CA3AF]">النمو</p>
+                        <p class="text-3xl font-medium" [class.text-red-600]="performance.growth_rate_value < 0"
+                            [class.text-[#10A922]]="performance.growth_rate_value >= 0">
+                            {{ performance.growth_rate }}
+                        </p>
+                    </div>
+                </div>
+            </div>
+            <div class="md:w-[300px] max-w-full md:min-w-[200px] h-[261px] rounded-2xl border border-[#F3F4F6] bg-[#F8FAFC] p-8 opacity-100">
+                <h3 class="text-sm font-bold text-[#0F172A] text-center">المهام المقترحه</h3>
+                <app-donut-chart [chartData]="taskCompletionChartData()" [chartTitle]="'إنجاز المهام'"
+                    [centerValue]="performance.task_completion_rate_formatted" [padAngle]="2" [size]="110"
+                    [strokeWidth]="12" [showLegend]="false">
+                </app-donut-chart>
+                <p class="text-xs text-text-secondary text-center">
+                    {{ performance.completed_tasks_count }} / {{ performance.total_tasks_count }} مهمة
+                </p>
+            </div>
+        </div>
+    </section>
+    }

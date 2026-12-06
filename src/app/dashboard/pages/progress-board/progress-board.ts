@@ -40,6 +40,8 @@ function isEmployeeProgressUser(user: User | null): boolean {
   styleUrl: './progress-board.scss',
 })
 export class ProgressBoard implements OnInit {
+  readonly blankAvatar = 'assets/images/blank-pfp.png';
+
   private readonly progressBoardService = inject(ProgressBoardService);
   private readonly destroyRef = inject(DestroyRef);
   private readonly authService = inject(AuthService);
@@ -124,6 +126,20 @@ export class ProgressBoard implements OnInit {
   onMonthChange(date: Date | null): void {
     this.selectedMonth.set(date);
     this.period$.next(date ? this.toPeriod(date) : null);
+  }
+
+  avatarSource(avatar: string | null): string {
+    return avatar?.trim() || this.blankAvatar;
+  }
+
+  onAvatarError(event: Event): void {
+    const image = event.target;
+    if (
+      image instanceof HTMLImageElement &&
+      image.getAttribute('src') !== this.blankAvatar
+    ) {
+      image.src = this.blankAvatar;
+    }
   }
 
   private applyData(data: ProgressBoardData): void {
