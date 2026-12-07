@@ -86,6 +86,26 @@ export interface DebtTransaction {
   created_at?: string | null;
 }
 
+export interface SalaryPerformance {
+  working_hours: number;
+  number_of_shifts: number;
+  number_of_sessions: number;
+  number_of_errors: number;
+  profits_generated: number;
+  times_of_cash_shortages: number;
+  total_collected: number;
+  number_of_collections: number;
+  total_points: number;
+  communications_count: number;
+  complaints_count: number;
+  subscriptions_count: number;
+}
+
+export interface SalaryIncentive {
+  code: string;
+  amount: number;
+}
+
 export interface AdminSalaryDetail {
   salary: {
     id: number;
@@ -141,6 +161,16 @@ export interface AdminSalaryDetail {
     total_transactions_amount: number;
     transactions: DebtTransaction[];
   };
+  salary_setting: {
+    salary_type: string;
+    base_salary: number;
+    incentive_enabled: boolean;
+    incentive_type: string;
+    working_hours: number;
+    working_days: number;
+  };
+  incentives: SalaryIncentive[];
+  performance: SalaryPerformance;
 }
 
 export interface AddSalaryItemPayload {

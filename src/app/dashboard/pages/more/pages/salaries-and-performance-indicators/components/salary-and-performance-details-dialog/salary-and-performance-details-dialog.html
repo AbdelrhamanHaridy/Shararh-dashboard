@@ -12,19 +12,19 @@
                 <i class="pi pi-user text-[#16A34A] text-lg"></i>
             </div>
             <div class="flex flex-col gap-0.5">
-                <span class="text-white text-sm font-bold">{{ employee.name }}</span>
-                <span class="text-white/80 text-xs">{{ employee.role }}</span>
+                <span class="text-white text-sm font-bold">{{ employee().name }}</span>
+                <span class="text-white/80 text-xs">{{ employee().role }}</span>
             </div>
         </div>
  
         <div class="flex flex-row items-center gap-2 border-r border-white/25 pr-4">
             <div class="flex flex-col items-center gap-2.5 px-4 py-2">
                 <span class="text-white text-xs">ساعات العمل اليوميه</span>
-                <span class="text-[#2563EB] text-sm font-bold  py-2.5 w-full text-center bg-white rounded-lg ">{{ employee.dailyWorkHours }}</span>
+                <span class="text-[#2563EB] text-sm font-bold  py-2.5 w-full text-center bg-white rounded-lg ">{{ employee().dailyWorkHours }}</span>
             </div>
             <div class="flex flex-col items-center gap-2.5 px-4 py-2">
                 <span class="text-white text-xs">ايام العمل الشهريه</span>
-                <span class="text-[#2563EB] text-sm font-bold  py-2.5 w-full text-center bg-white rounded-lg ">{{ employee.monthlyWorkDays }}</span>
+                <span class="text-[#2563EB] text-sm font-bold  py-2.5 w-full text-center bg-white rounded-lg ">{{ employee().monthlyWorkDays }}</span>
             </div>
         </div>
     </div>
@@ -36,7 +36,7 @@
             <div class="flex flex-col gap-2">
                 <span class="text-[#0F172A] text-sm font-medium">الراتب الأساسي</span>
                 <div class="flex flex-row items-center justify-between border border-gray-200 rounded-lg px-4 py-2.5">
-                    <span class="text-[#0F172A] text-base font-bold">{{ baseSalary }}</span>
+                    <span class="text-[#0F172A] text-base font-bold">{{ baseSalary() | number:'1.0-2' }}</span>
                     <span class="text-[#16A34A] text-xs font-medium bg-[#DCFCE7] rounded-md px-2 py-1">{{ currency
                         }}</span>
                 </div>
@@ -45,9 +45,9 @@
             <div class="flex flex-col gap-2">
                 <span class="text-[#0F172A] text-sm font-medium">نوع الراتب</span>
                 <div class="relative">
-                    <select [(ngModel)]="selectedSalaryType"
+                    <select [ngModel]="selectedSalaryType()" disabled
                         class="appearance-none w-full border border-gray-200 rounded-lg pr-4 pl-8 py-2.5 text-sm text-[#334155] bg-white focus:outline-none focus:ring-1 focus:ring-[#16A34A]">
-                        <option *ngFor="let option of salaryTypeOptions" [value]="option.value">{{ option.label }}
+                        <option *ngFor="let option of salaryTypeOptionsWithCurrent()" [value]="option.value">{{ option.label }}
                         </option>
                     </select>
                     <i
@@ -59,22 +59,22 @@
         <!-- Incentives toggle -->
         <div class="flex flex-row items-center justify-between">
             <span class="text-[#0F172A] text-sm font-medium">تفعيل الحوافز</span>
-            <button type="button" (click)="toggleIncentives()"
+            <button type="button" disabled
                 class="relative w-11 h-6 rounded-full transition-colors cursor-pointer"
-                [ngClass]="incentivesEnabled ? 'bg-[#16A34A]' : 'bg-gray-300'">
+                [ngClass]="incentivesEnabled() ? 'bg-[#16A34A]' : 'bg-gray-300'">
                 <span class="absolute top-0.5 w-5 h-5 bg-white rounded-full shadow transition-all"
-                    [ngClass]="incentivesEnabled ? 'left-0.5' : 'right-0.5'"></span>
+                    [ngClass]="incentivesEnabled() ? 'left-0.5' : 'right-0.5'"></span>
             </button>
         </div>
 
-        <ng-container *ngIf="incentivesEnabled">
+        <ng-container *ngIf="incentivesEnabled()">
             <!-- Incentive type -->
             <div class="flex flex-col gap-2">
                 <span class="text-[#0F172A] text-sm font-medium">نوع الحافز</span>
                 <div class="relative">
-                    <select [(ngModel)]="selectedIncentiveType"
+                    <select [ngModel]="selectedIncentiveType()" disabled
                         class="appearance-none w-full border border-gray-200 rounded-lg bg-[#F8FAFC] pr-4 pl-8 py-2.5 text-sm text-[#334155] focus:outline-none focus:ring-1 focus:ring-[#16A34A]">
-                        <option *ngFor="let option of incentiveTypeOptions" [value]="option.value">{{ option.label }}
+                        <option *ngFor="let option of incentiveTypeOptionsWithCurrent()" [value]="option.value">{{ option.label }}
                         </option>
                     </select>
                     <i
@@ -85,12 +85,12 @@
             <!-- Incentive amounts -->
             <div class="flex flex-col gap-4">
                 <div class="flex flex-row items-center gap-2.5">
-                    <input type="number" [(ngModel)]="attendanceCommitmentBonus"
+                    <input type="number" [ngModel]="attendanceCommitmentBonus()" readonly
                         class="w-16 text-center border border-gray-200 rounded-lg py-1.5 text-sm text-[#0F172A] font-medium focus:outline-none focus:ring-1 focus:ring-[#16A34A]" />
                     <span class="text-[#6B6B6B] text-sm">عند الالتزام بموعد الحضور</span>
                 </div>
                 <div class="flex flex-row items-center gap-2.5">
-                    <input type="number" [(ngModel)]="dailyPointsBonus"
+                    <input type="number" [ngModel]="dailyPointsBonus()" readonly
                         class="w-16 text-center border border-gray-200 rounded-lg py-1.5 text-sm text-[#0F172A] font-medium focus:outline-none focus:ring-1 focus:ring-[#16A34A]" />
                     <span class="text-[#6B6B6B] text-sm">عند تحقيق اعلي نقاط خلال اليوم</span>
                 </div>
@@ -103,12 +103,12 @@
         <h3 class="text-[#0F172A] text-sm font-bold">مؤشرات الأداء - الكاشير</h3>
 
         <div class="grid grid-cols-2 gap-y-3 gap-x-16">
-            <div *ngFor="let kpi of kpis"
+            <div *ngFor="let kpi of kpis()"
                 class="flex flex-col items-center gap-2 bg-white rounded-xl p-4 border-b border-[#E2E8F0]"
                 [ngClass]="kpi.fullWidth ? 'col-span-2' : ''">
                 <img [src]="kpi.iconPath" [alt]="kpi.label" class="w-5" />
                 <span class="text-[#64748B] text-xs">{{ kpi.label }}</span>
-                <span class="text-[#0F172A] text-lg font-bold">{{ kpi.value }}</span>
+                <span class="text-[#0F172A] text-lg font-bold">{{ kpi.value | number:'1.0-2' }}</span>
             </div>
         </div>
     </div>

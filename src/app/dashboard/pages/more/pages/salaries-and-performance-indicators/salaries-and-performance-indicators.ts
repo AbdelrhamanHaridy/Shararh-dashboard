@@ -173,6 +173,7 @@ export class SalariesAndPerformanceIndicators implements OnInit {
       closable: true,
       breakpoints: { '960px': '90vw', '640px': '96vw' },
       data: {
+        salaryId: row.id,
         userId: row.userId,
         employeeName: row.name,
         role: row.roleLabel,

@@ -5,6 +5,7 @@ import { environment } from '../../../../../../../environments/environment';
 import {
   DebtTransactionPayload,
   DebtTransactionResponse,
+  GetDebtTransactionsResponse,
   GetTransactionDetailsResponse,
 } from '../models/debt-transaction.model';
 
@@ -19,9 +20,10 @@ export class DebtTransactionsService {
   /**
    * Get all debt transactions with users
    */
-  getDebtTransactions(search = ''): Observable<any> {
-    const params = new HttpParams().set('search', search);
-    return this.http.get<any>(`${this.baseUrl}`, { params });
+  getDebtTransactions(search = ''): Observable<GetDebtTransactionsResponse> {
+    const searchTerm = search.trim();
+    const params = searchTerm ? new HttpParams().set('search', searchTerm) : new HttpParams();
+    return this.http.get<GetDebtTransactionsResponse>(this.baseUrl, { params });
   }
 
   /**
